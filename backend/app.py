@@ -1,26 +1,55 @@
 from werkzeug.security import generate_password_hash, check_password_hash
 import secrets
 import datetime
+import os
+from urllib.parse import urlparse
 from flask import Flask, jsonify, request
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from flask_cors import CORS  # Important for frontend-backend communication
+from dotenv import load_dotenv
+
+# Load environment variables from .env file (for local development)
+load_dotenv()
 
 app = Flask(__name__)
-CORS(app)  # This allows your frontend to talk to the backend
 
-# Database connection parameters - UPDATE THE PASSWORD!
-DB_CONFIG = {
-    "dbname": "kitwe_green_spaces",
-    "user": "postgres",
-    "password": "hapiness",  # 🔴 CHANGE THIS TO YOUR ACTUAL PASSWORD!
-    "host": "localhost",
-    "port": "5432"
-}
+# Configure CORS properly for production
+cors_origins = os.environ.get('CORS_ORIGINS', 'https://zluyongile-dot.github.io').split(',')
+CORS(app, origins=cors_origins)
+
+# Secret key from environment or fallback
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-secret-key-change-in-production')
+
+# Database connection - reads from DATABASE_URL environment variable
+def get_db_config():
+    """Parse DATABASE_URL environment variable."""
+    database_url = os.environ.get('DATABASE_URL')
+    
+    if database_url:
+        # Parse the URL (format: postgresql://user:password@host:port/dbname)
+        result = urlparse(database_url)
+        return {
+            "dbname": result.path[1:],  # Remove leading '/'
+            "user": result.username,
+            "password": result.password,
+            "host": result.hostname,
+            "port": result.port or 5432
+        }
+    else:
+        # Fallback for local development
+        return {
+            "dbname": "kitwe_green_spaces",
+            "user": "postgres",
+            "password": "hapiness",
+            "host": "localhost",
+            "port": "5432"
+        }
 
 def get_db_connection():
     """Creates and returns a connection to the PostgreSQL database."""
-    conn = psycopg2.connect(**DB_CONFIG)
+    db_config = get_db_config()
+    conn = psycopg2.connect(**db_config)
     return conn
 # Session management (simple in-memory for demo)
 sessions = {}
@@ -234,6 +263,7 @@ def create_table():
             type VARCHAR(100),  -- e.g., 'park', 'garden', 'forest'
             area_sq_m FLOAT,
             ward VARCHAR(100),
+            image_url TEXT,
             geom GEOMETRY(Point, 4326)  -- Spatial column for coordinates
         );
         """
@@ -266,7 +296,8 @@ def get_green_spaces():
                                 'name', name,
                                 'type', type,
                                 'area_sq_m', area_sq_m,
-                                'ward', ward
+                                'ward', ward,
+                                'image_url', image_url
                             )
                         )
                     )
@@ -326,33 +357,9 @@ def add_green_space():
         
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
-@app.route('/create-feedback-table')
-def create_feedback_table():
-    """Creates the 'public_feedback' table."""
-    try:
-        conn = get_db_connection()
-        cur = conn.cursor()
-        
-        create_table_sql = """
-        CREATE TABLE IF NOT EXISTS public_feedback (
-            id SERIAL PRIMARY KEY,
-            green_space_id INTEGER REFERENCES green_spaces(id),
-            user_name VARCHAR(100),
-            user_email VARCHAR(100),
-            issue_type VARCHAR(50) NOT NULL,  -- e.g., 'damage', 'maintenance', 'suggestion'
-            description TEXT NOT NULL,
-            status VARCHAR(20) DEFAULT 'pending',  -- 'pending', 'reviewed', 'resolved'
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            location GEOMETRY(Point, 4326)  -- Optional: if reporting without selecting a green space
-        );
-        """
-        cur.execute(create_table_sql)
-        conn.commit()
-        cur.close()
-        conn.close()
-        return jsonify({"status": "success", "message": "Table 'public_feedback' created."})
-    except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500
+# Note: create-feedback-table route is defined later in the file
+# Removed duplicate to avoid conflicts
+
 @app.route('/api/submit-feedback', methods=['POST'])
 def submit_feedback():
     """Accepts public feedback about green spaces."""
@@ -427,10 +434,15 @@ def get_feedback():
         cur.close()
         conn.close()
         
-        return jsonify({"status": "success", "feedback": feedback})
+        # Return just the array for easier frontend consumption
+        return jsonify(feedback)
         
     except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500@app.route('/create-feedback-table')
+        # Return empty array if table doesn't exist yet
+        # Return empty array if table doesn't exist yet
+        return jsonify([])
+
+@app.route('/create-feedback-table')
 def create_feedback_table():
     """Creates the 'public_feedback' table."""
     try:
@@ -456,59 +468,40 @@ def create_feedback_table():
         conn.close()
         return jsonify({"status": "success", "message": "Table 'public_feedback' created."})
     except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500@app.route('/api/submit-feedback', methods=['POST'])
-def submit_feedback():
-    """Accepts public feedback about green spaces."""
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/create-environmental-table')
+def create_environmental_table():
+    """Creates the 'environmental_data' table."""
     try:
-        data = request.json
-        
-        # Extract data
-        green_space_id = data.get('green_space_id')
-        user_name = data.get('user_name', 'Anonymous')
-        user_email = data.get('user_email')
-        issue_type = data.get('issue_type')
-        description = data.get('description')
-        lon = data.get('longitude')
-        lat = data.get('latitude')
-        
-        # Validate
-        if not description:
-            return jsonify({"status": "error", "message": "Description is required"}), 400
-        
         conn = get_db_connection()
         cur = conn.cursor()
         
-        # Insert feedback
-        if lon and lat:
-            # With location
-            cur.execute("""
-                INSERT INTO public_feedback 
-                (green_space_id, user_name, user_email, issue_type, description, location)
-                VALUES (%s, %s, %s, %s, %s, ST_SetSRID(ST_MakePoint(%s, %s), 4326))
-                RETURNING id
-            """, (green_space_id, user_name, user_email, issue_type, description, lon, lat))
-        else:
-            # Without location
-            cur.execute("""
-                INSERT INTO public_feedback 
-                (green_space_id, user_name, user_email, issue_type, description)
-                VALUES (%s, %s, %s, %s, %s)
-                RETURNING id
-            """, (green_space_id, user_name, user_email, issue_type, description))
-        
-        feedback_id = cur.fetchone()[0]
+        create_table_sql = """
+        CREATE TABLE IF NOT EXISTS environmental_data (
+            id SERIAL PRIMARY KEY,
+            location VARCHAR(255) NOT NULL,
+            air_quality VARCHAR(50),
+            temperature FLOAT,
+            humidity FLOAT,
+            noise_level FLOAT,
+            green_space_id INTEGER REFERENCES green_spaces(id),
+            recorded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            notes TEXT
+        );
+        """
+        cur.execute(create_table_sql)
         conn.commit()
         cur.close()
         conn.close()
-        
-        return jsonify({
-            "status": "success", 
-            "message": "Thank you for your feedback!",
-            "feedback_id": feedback_id
-        })
-        
+        return jsonify({"status": "success", "message": "Table 'environmental_data' created."})
     except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500@app.route('/add-created-at-column')
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+# Note: submit-feedback route is defined earlier in the file
+# Removed duplicate to avoid conflicts
+
+@app.route('/add-created-at-column')
 def add_created_at_column():
     """Adds created_at timestamp column to green_spaces table."""
     try:
@@ -551,7 +544,7 @@ def simple_dashboard_stats():
         cur.execute("SELECT COALESCE(SUM(area_sq_m), 0) as area FROM green_spaces")
         area = cur.fetchone()['area']
         
-        # Get breakdown by type  ← NEW CODE
+        # Get breakdown by type
         cur.execute("""
             SELECT type, COUNT(*) as count 
             FROM green_spaces 
@@ -559,18 +552,108 @@ def simple_dashboard_stats():
         """)
         types_data = cur.fetchall()
         
+        # Get feedback count
+        try:
+            cur.execute("SELECT COUNT(*) as total FROM public_feedback")
+            feedback_count = cur.fetchone()['total']
+        except:
+            feedback_count = 0
+        
+        # Get environmental data count
+        try:
+            cur.execute("SELECT COUNT(*) as total FROM environmental_data")
+            environmental_count = cur.fetchone()['total']
+        except:
+            environmental_count = 0
+        
         cur.close()
         conn.close()
         
         return jsonify({
+            "total_spaces": total,
             "total_green_spaces": total,
             "total_area_m2": area,
             "total_area_hectares": round(area / 10000, 2) if area else 0,
-            "types_breakdown": types_data  # ← NEW CODE
+            "types_breakdown": types_data,
+            "total_feedback": feedback_count,
+            "total_environmental": environmental_count,
+            "total_visitors": 0  # Placeholder for future visitor tracking
         })
         
     except Exception as e:
-        return jsonify({"error": str(e)}), 500 @app.route('/api/register', methods=['POST'])
+        return jsonify({"error": str(e)}), 500 
+
+@app.route('/api/dashboard/recent-activity')
+def get_recent_activity():
+    """Returns recent activity across the system."""
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        
+        activities = []
+        
+        # Get recent green spaces added
+        try:
+            cur.execute("""
+                SELECT 
+                    'green_space' as type,
+                    name as description,
+                    created_at as timestamp,
+                    'added' as status
+                FROM green_spaces
+                WHERE created_at IS NOT NULL
+                ORDER BY created_at DESC
+                LIMIT 5
+            """)
+            activities.extend(cur.fetchall())
+        except:
+            pass  # Table might not have created_at column yet
+        
+        # Get recent feedback
+        try:
+            cur.execute("""
+                SELECT 
+                    'feedback' as type,
+                    CONCAT(user_name, ' submitted feedback') as description,
+                    created_at as timestamp,
+                    status
+                FROM public_feedback
+                ORDER BY created_at DESC
+                LIMIT 5
+            """)
+            activities.extend(cur.fetchall())
+        except:
+            pass  # Table might not exist yet
+        
+        # Get recent environmental data
+        try:
+            cur.execute("""
+                SELECT 
+                    'environmental' as type,
+                    CONCAT('Environmental data recorded at ', location) as description,
+                    recorded_at as timestamp,
+                    'recorded' as status
+                FROM environmental_data
+                ORDER BY recorded_at DESC
+                LIMIT 5
+            """)
+            activities.extend(cur.fetchall())
+        except:
+            pass  # Table might not exist yet
+        
+        # Sort all activities by timestamp
+        activities.sort(key=lambda x: x['timestamp'] if x['timestamp'] else '', reverse=True)
+        
+        cur.close()
+        conn.close()
+        
+        return jsonify(activities[:20])  # Return top 20 most recent
+        
+    except Exception as e:
+        # Return empty array if there's an error
+        return jsonify([])
+
+@app.route('/api/register', methods=['POST'])
 def register():
     """Register a new user."""
     try:
@@ -806,12 +889,77 @@ def add_sample_green_spaces():
         return jsonify({"status": "error", "message": str(e)}), 500
 @app.route('/api/environmental-data')
 def get_environmental_data():
-    """Returns simulated environmental monitoring data."""
+    """Returns simulated environmental monitoring data or database records list."""
     try:
+        from flask import request
         import random
         from datetime import datetime, timedelta
         
-        # Simulate environmental data based on green space coverage
+        # Check if format=list is requested for database environmental records
+        format_param = request.args.get('format')
+        if format_param == 'list':
+            conn = get_db_connection()
+            cur = conn.cursor(cursor_factory=RealDictCursor)
+            
+            # Check if table has records, if not, auto-seed with beautiful realistic telemetry
+            try:
+                cur.execute("SELECT COUNT(*) as total FROM environmental_data")
+                count = cur.fetchone()['total']
+            except Exception:
+                # Must roll back aborted transaction before running CREATE TABLE in PostgreSQL
+                conn.rollback()
+                
+                # Table might not exist, create it on-the-fly
+                create_table_sql = """
+                CREATE TABLE IF NOT EXISTS environmental_data (
+                    id SERIAL PRIMARY KEY,
+                    location VARCHAR(255) NOT NULL,
+                    air_quality VARCHAR(50),
+                    temperature FLOAT,
+                    humidity FLOAT,
+                    noise_level FLOAT,
+                    green_space_id INTEGER,
+                    recorded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    notes TEXT
+                );
+                """
+                cur.execute(create_table_sql)
+                conn.commit()
+                count = 0
+            
+            if count == 0:
+                now = datetime.now()
+                samples = [
+                    ("Kitwe City Centre", "Moderate", 28.5, 55.0, now - timedelta(hours=1), "City centre active monitoring"),
+                    ("Mindolo Sanctuary", "Good", 23.4, 68.0, now - timedelta(hours=4), "Protected woodland reserve"),
+                    ("Nkana Industrial Area", "Unhealthy", 32.1, 40.0, now - timedelta(hours=12), "Industrial zone near smelting plant"),
+                    ("Riverside Parklands", "Good", 25.6, 60.0, now - timedelta(days=1), "Residential riverside green belt"),
+                    ("Wusakile Mine Zone", "Poor", 29.8, 46.0, now - timedelta(days=1, hours=6), "Mine tailings monitoring station"),
+                    ("Chimwemwe Residential", "Good", 26.2, 58.0, now - timedelta(days=2), "Suburban green space zone"),
+                    ("Mwekera Forest Reserve", "Good", 21.8, 75.0, now - timedelta(days=2, hours=12), "Dense Miombo woodland canopy"),
+                    ("Kitwe Central Park", "Good", 24.8, 64.0, now - timedelta(days=3), "Active public urban park"),
+                    ("Community Garden Chimwemwe", "Good", 27.0, 52.0, now - timedelta(days=4), "Locally managed community garden"),
+                    ("Chambishi Road Checkpoint", "Moderate", 30.1, 48.0, now - timedelta(days=5), "Transit corridor background monitor")
+                ]
+                for loc, aq, temp, hum, dt, notes in samples:
+                    cur.execute("""
+                        INSERT INTO environmental_data (location, air_quality, temperature, humidity, recorded_at, notes)
+                        VALUES (%s, %s, %s, %s, %s, %s)
+                    """, (loc, aq, temp, hum, dt, notes))
+                conn.commit()
+            
+            # Fetch all records
+            cur.execute("""
+                SELECT id, location, air_quality, temperature, humidity, noise_level, recorded_at, notes
+                FROM environmental_data
+                ORDER BY recorded_at DESC
+            """)
+            records = cur.fetchall()
+            cur.close()
+            conn.close()
+            return jsonify(records)
+        
+        # Otherwise, proceed with default summary telemetry mock
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         
@@ -917,5 +1065,714 @@ def get_environmental_data():
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
+
+# ========================================
+# PHASE 2: EVENTS SYSTEM
+# ========================================
+
+@app.route('/create-events-tables')
+def create_events_tables():
+    """Creates events and RSVPs tables."""
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        
+        # Events table
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS events (
+                id SERIAL PRIMARY KEY,
+                title VARCHAR(255) NOT NULL,
+                description TEXT,
+                event_type VARCHAR(50),
+                location_id INTEGER REFERENCES green_spaces(id),
+                event_date DATE NOT NULL,
+                start_time TIME,
+                end_time TIME,
+                max_participants INTEGER DEFAULT 50,
+                current_participants INTEGER DEFAULT 0,
+                status VARCHAR(20) DEFAULT 'open',
+                created_by INTEGER,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """)
+        
+        # RSVPs table
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS rsvps (
+                id SERIAL PRIMARY KEY,
+                event_id INTEGER REFERENCES events(id) ON DELETE CASCADE,
+                user_name VARCHAR(100) NOT NULL,
+                user_email VARCHAR(100),
+                user_phone VARCHAR(20),
+                status VARCHAR(20) DEFAULT 'confirmed',
+                rsvp_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(event_id, user_email)
+            );
+        """)
+        
+        conn.commit()
+        cur.close()
+        conn.close()
+        
+        return jsonify({"status": "success", "message": "Events tables created"})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/api/events', methods=['GET'])
+def get_events():
+    """Get all events with RSVP counts."""
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        
+        cur.execute("""
+            SELECT 
+                e.*,
+                gs.name as location_name,
+                gs.ward,
+                COUNT(r.id) as rsvp_count
+            FROM events e
+            LEFT JOIN green_spaces gs ON e.location_id = gs.id
+            LEFT JOIN rsvps r ON e.id = r.event_id AND r.status = 'confirmed'
+            GROUP BY e.id, gs.name, gs.ward
+            ORDER BY e.event_date ASC
+        """)
+        
+        events = cur.fetchall()
+        cur.close()
+        conn.close()
+        
+        return jsonify({"status": "success", "events": events})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/api/events', methods=['POST'])
+def create_event():
+    """Create a new event."""
+    try:
+        data = request.json
+        
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        
+        cur.execute("""
+            INSERT INTO events (title, description, event_type, location_id, 
+                              event_date, start_time, end_time, max_participants)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING id
+        """, (
+            data['title'],
+            data.get('description'),
+            data.get('event_type'),
+            data.get('location_id'),
+            data['event_date'],
+            data.get('start_time'),
+            data.get('end_time'),
+            data.get('max_participants', 50)
+        ))
+        
+        event_id = cur.fetchone()['id']
+        conn.commit()
+        cur.close()
+        conn.close()
+        
+        return jsonify({"status": "success", "event_id": event_id})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/api/events/<int:event_id>/rsvp', methods=['POST'])
+def rsvp_event(event_id):
+    """RSVP to an event."""
+    try:
+        data = request.json
+        
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        
+        # Check if event is full
+        cur.execute("""
+            SELECT max_participants, 
+                   (SELECT COUNT(*) FROM rsvps WHERE event_id = %s AND status = 'confirmed') as current
+            FROM events WHERE id = %s
+        """, (event_id, event_id))
+        
+        event = cur.fetchone()
+        if event['current'] >= event['max_participants']:
+            cur.close()
+            conn.close()
+            return jsonify({"status": "error", "message": "Event is full"}), 400
+        
+        # Create RSVP
+        cur.execute("""
+            INSERT INTO rsvps (event_id, user_name, user_email, user_phone)
+            VALUES (%s, %s, %s, %s)
+            ON CONFLICT (event_id, user_email) DO NOTHING
+            RETURNING id
+        """, (event_id, data['name'], data['email'], data.get('phone')))
+        
+        result = cur.fetchone()
+        conn.commit()
+        cur.close()
+        conn.close()
+        
+        if result:
+            return jsonify({"status": "success", "message": "RSVP confirmed!"})
+        else:
+            return jsonify({"status": "error", "message": "Already registered"}), 400
+            
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/add-sample-events')
+def add_sample_events():
+    """Add sample events for testing."""
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        
+        # Clear existing events
+        cur.execute("DELETE FROM events")
+        
+        # Add sample events
+        cur.execute("""
+            INSERT INTO events (title, description, event_type, location_id, event_date, start_time, end_time, max_participants, current_participants, status)
+            VALUES
+            ('Tree Planting at Parklands', 'Join us for a community tree planting event. We will plant 100 indigenous trees.', 'planting', 5, '2024-12-15', '09:00', '12:00', 50, 45, 'open'),
+            ('Central Park Cleanup', 'Help us keep our parks clean! Bring gloves and bags.', 'cleanup', 2, '2024-12-20', '08:00', '11:00', 30, 12, 'open'),
+            ('Urban Gardening Workshop', 'Learn sustainable gardening techniques for urban spaces.', 'workshop', 6, '2024-12-22', '14:00', '16:00', 25, 24, 'open'),
+            ('Mindolo Dam Nature Walk', 'Guided nature walk around Mindolo Dam. Family friendly!', 'education', 14, '2025-01-05', '07:00', '09:00', 40, 8, 'open'),
+            ('Community Garden Launch', 'Grand opening of the new Chimwemwe community garden.', 'event', 13, '2025-01-10', '10:00', '13:00', 100, 35, 'open'),
+            ('Nkana Sports Complex Greening', 'Plant grass and shrubs around the sports complex.', 'planting', 8, '2025-01-15', '09:00', '12:00', 60, 58, 'open')
+        """)
+        
+        conn.commit()
+        cur.close()
+        conn.close()
+        
+        return jsonify({"status": "success", "message": "Sample events added"})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+# ========================================
+# PHASE 3: ANALYTICS
+# ========================================
+
+@app.route('/api/analytics/summary')
+def analytics_summary():
+    """Get overall analytics summary."""
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        
+        # Total green spaces and area
+        cur.execute("""
+            SELECT 
+                COUNT(*) as total_spaces,
+                COALESCE(SUM(area_sq_m), 0) as total_area_m2,
+                COUNT(DISTINCT ward) as total_wards
+            FROM green_spaces
+        """)
+        stats = cur.fetchone()
+        
+        # Events stats
+        cur.execute("""
+            SELECT 
+                COUNT(*) as total_events,
+                COALESCE(SUM(max_participants), 0) as total_capacity
+            FROM events
+            WHERE event_date >= CURRENT_DATE
+        """)
+        events_stats = cur.fetchone()
+        
+        # Mock data for trees planted and volunteers
+        trees_planted = 1320
+        volunteers = 450
+        
+        cur.close()
+        conn.close()
+        
+        return jsonify({
+            "status": "success",
+            "summary": {
+                "total_green_spaces": stats['total_spaces'],
+                "total_area_hectares": round(stats['total_area_m2'] / 10000, 2),
+                "total_wards": stats['total_wards'],
+                "trees_planted_ytd": trees_planted,
+                "volunteers_engaged": volunteers,
+                "upcoming_events": events_stats['total_events']
+            }
+        })
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/api/analytics/coverage')
+def analytics_coverage():
+    """Get ward coverage data."""
+    try:
+        # Mock coverage data (in production, calculate from actual ward boundaries)
+        coverage_data = [
+            {"ward": "City Centre", "coverage": 75, "area_m2": 180000, "spaces": 5},
+            {"ward": "Parklands", "coverage": 62, "area_m2": 65000, "spaces": 3},
+            {"ward": "Nkana", "coverage": 58, "area_m2": 150000, "spaces": 2},
+            {"ward": "Chimwemwe", "coverage": 45, "area_m2": 58500, "spaces": 3},
+            {"ward": "Mindolo", "coverage": 68, "area_m2": 187000, "spaces": 3},
+            {"ward": "Buchi", "coverage": 38, "area_m2": 145000, "spaces": 3},
+            {"ward": "Garneton", "coverage": 52, "area_m2": 29000, "spaces": 1},
+            {"ward": "Riverside", "coverage": 71, "area_m2": 130000, "spaces": 2},
+            {"ward": "Wusakile", "coverage": 42, "area_m2": 12000, "spaces": 1}
+        ]
+        
+        return jsonify({"status": "success", "coverage": coverage_data})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/api/analytics/trends')
+def analytics_trends():
+    """Get time-series data for charts."""
+    try:
+        # Mock monthly data
+        trends = {
+            "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+            "trees_planted": [120, 150, 180, 200, 220, 250, 180, 160, 190, 210, 230, 250],
+            "events_held": [3, 4, 5, 6, 5, 7, 4, 5, 6, 7, 6, 8],
+            "volunteers": [45, 52, 68, 75, 82, 95, 70, 65, 78, 88, 92, 105]
+        }
+        
+        return jsonify({"status": "success", "trends": trends})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+# ========================================
+# PHASE 4: PLANNER TOOLS
+# ========================================
+
+@app.route('/api/export/geojson')
+def export_geojson():
+    """Export green spaces as GeoJSON."""
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        
+        cur.execute("""
+            SELECT 
+                jsonb_build_object(
+                    'type', 'FeatureCollection',
+                    'features', jsonb_agg(
+                        jsonb_build_object(
+                            'type', 'Feature',
+                            'geometry', ST_AsGeoJSON(geom)::jsonb,
+                            'properties', jsonb_build_object(
+                                'id', id,
+                                'name', name,
+                                'type', type,
+                                'area_sq_m', area_sq_m,
+                                'ward', ward
+                            )
+                        )
+                    )
+                ) AS geojson
+            FROM green_spaces
+        """)
+        
+        result = cur.fetchone()
+        cur.close()
+        conn.close()
+        
+        return jsonify(result['geojson'])
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/api/reports/gap-analysis')
+def generate_gap_report():
+    """Generate gap analysis report data."""
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        
+        # Get all green spaces grouped by ward
+        cur.execute("""
+            SELECT 
+                ward,
+                COUNT(*) as space_count,
+                SUM(area_sq_m) as total_area,
+                AVG(area_sq_m) as avg_area
+            FROM green_spaces
+            GROUP BY ward
+            ORDER BY ward
+        """)
+        
+        ward_data = cur.fetchall()
+        
+        # Mock coverage percentages
+        coverage_map = {
+            "City Centre": 75, "Parklands": 62, "Nkana": 58,
+            "Chimwemwe": 45, "Mindolo": 68, "Buchi": 38,
+            "Garneton": 52, "Riverside": 71, "Wusakile": 42,
+            "Itimpi": 35, "Kamitondo": 28, "Miseshi": 48, "Ndeke": 55
+        }
+        
+        report_data = []
+        for ward in ward_data:
+            coverage = coverage_map.get(ward['ward'], 50)
+            status = "critical" if coverage < 30 else ("low" if coverage < 60 else "healthy")
+            
+            report_data.append({
+                "ward": ward['ward'],
+                "spaces": ward['space_count'],
+                "total_area_m2": float(ward['total_area']),
+                "coverage_percent": coverage,
+                "status": status,
+                "recommendation": get_recommendation(coverage)
+            })
+        
+        cur.close()
+        conn.close()
+        
+        return jsonify({
+            "status": "success",
+            "report": {
+                "generated_at": datetime.datetime.now().isoformat(),
+                "wards": report_data,
+                "summary": {
+                    "critical_wards": len([w for w in report_data if w['status'] == 'critical']),
+                    "low_wards": len([w for w in report_data if w['status'] == 'low']),
+                    "healthy_wards": len([w for w in report_data if w['status'] == 'healthy'])
+                }
+            }
+        })
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+def get_recommendation(coverage):
+    """Get recommendation based on coverage."""
+    if coverage < 30:
+        return "URGENT: Immediate intervention required. Develop new green spaces."
+    elif coverage < 60:
+        return "MODERATE: Expand existing spaces and create new pocket parks."
+    else:
+        return "GOOD: Maintain current spaces and focus on quality improvements."
+
+@app.route('/api/heat-island/zones')
+def get_heat_zones():
+    """Get heat island risk zones (mock data)."""
+    try:
+        # Mock heat island data
+        heat_zones = [
+            {"zone": "Industrial Area", "risk": "high", "avg_temp": 34.5, "ward": "City Centre"},
+            {"zone": "Commercial District", "risk": "high", "avg_temp": 33.8, "ward": "City Centre"},
+            {"zone": "Buchi Residential", "risk": "medium", "avg_temp": 31.2, "ward": "Buchi"},
+            {"zone": "Chimwemwe", "risk": "medium", "avg_temp": 30.8, "ward": "Chimwemwe"},
+            {"zone": "Parklands", "risk": "low", "avg_temp": 28.5, "ward": "Parklands"},
+            {"zone": "Mindolo Dam Area", "risk": "low", "avg_temp": 27.2, "ward": "Mindolo"}
+        ]
+        
+        return jsonify({"status": "success", "zones": heat_zones})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/api/timeline')
+def get_timeline():
+    """Get development timeline data."""
+    try:
+        # Mock timeline data
+        timeline = [
+            {
+                "date": "2024-01-15",
+                "title": "Parklands Park Renovation",
+                "type": "improvement",
+                "status": "completed",
+                "description": "Upgraded playground equipment and added benches"
+            },
+            {
+                "date": "2024-03-20",
+                "title": "Chimwemwe Community Garden",
+                "type": "new",
+                "status": "completed",
+                "description": "New 8,500 m² community garden established"
+            },
+            {
+                "date": "2024-06-10",
+                "title": "Mindolo Dam Cleanup",
+                "type": "maintenance",
+                "status": "completed",
+                "description": "Major cleanup and trail maintenance"
+            },
+            {
+                "date": "2024-09-05",
+                "title": "Buchi Forest Expansion",
+                "type": "expansion",
+                "status": "in_progress",
+                "description": "Adding 15,000 m² to existing forest area"
+            },
+            {
+                "date": "2025-01-15",
+                "title": "City Centre Green Corridor",
+                "type": "new",
+                "status": "planned",
+                "description": "New linear park connecting major spaces"
+            },
+            {
+                "date": "2025-03-01",
+                "title": "Nkana Sports Complex Greening",
+                "type": "improvement",
+                "status": "planned",
+                "description": "Add trees and landscaping around complex"
+            }
+        ]
+        
+        return jsonify({"status": "success", "timeline": timeline})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+
+# ========================================
+# ADMIN DASHBOARD ENDPOINTS
+# ========================================
+
+# Note: /api/feedback is already defined earlier in the file (line 409)
+# Removed duplicate route definition to fix 500 Internal Server Error
+
+@app.route('/api/feedback/<int:feedback_id>/status', methods=['PUT'])
+def update_feedback_status(feedback_id):
+    """Update feedback status."""
+    try:
+        data = request.json
+        new_status = data.get('status')
+        
+        if new_status not in ['pending', 'reviewed', 'resolved']:
+            return jsonify({"status": "error", "message": "Invalid status"}), 400
+        
+        conn = get_db_connection()
+        cur = conn.cursor()
+        
+        cur.execute("""
+            UPDATE public_feedback 
+            SET status = %s 
+            WHERE id = %s
+        """, (new_status, feedback_id))
+        
+        conn.commit()
+        cur.close()
+        conn.close()
+        
+        return jsonify({"status": "success", "message": f"Feedback updated to {new_status}"})
+        
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/api/feedback/<int:feedback_id>', methods=['DELETE'])
+def delete_feedback(feedback_id):
+    """Delete feedback."""
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        
+        cur.execute("DELETE FROM public_feedback WHERE id = %s", (feedback_id,))
+        
+        conn.commit()
+        cur.close()
+        conn.close()
+        
+        return jsonify({"status": "success", "message": "Feedback deleted"})
+        
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+# ========================================
+# COUNCIL PAGE ENDPOINTS
+# ========================================
+
+@app.route('/api/council/stats')
+def council_stats():
+    """Get stats for council dashboard."""
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        
+        # Total green spaces
+        cur.execute("SELECT COUNT(*) as total_spaces FROM green_spaces")
+        total_spaces = cur.fetchone()['total_spaces']
+        
+        # Total area
+        cur.execute("SELECT COALESCE(SUM(area_sq_m), 0) as total_area FROM green_spaces")
+        total_area = cur.fetchone()['total_area']
+        
+        # Feedback stats
+        cur.execute("""
+            SELECT 
+                COUNT(*) as total_feedback,
+                COUNT(CASE WHEN status = 'pending' THEN 1 END) as pending,
+                COUNT(CASE WHEN status = 'reviewed' THEN 1 END) as reviewed,
+                COUNT(CASE WHEN status = 'resolved' THEN 1 END) as resolved
+            FROM public_feedback
+        """)
+        feedback_stats = cur.fetchone()
+        
+        # Ward coverage
+        cur.execute("""
+            SELECT ward, COUNT(*) as spaces, SUM(area_sq_m) as area
+            FROM green_spaces
+            WHERE ward IS NOT NULL
+            GROUP BY ward
+            ORDER BY spaces DESC
+        """)
+        ward_stats = cur.fetchall()
+        
+        cur.close()
+        conn.close()
+        
+        return jsonify({
+            "status": "success",
+            "stats": {
+                "total_spaces": total_spaces,
+                "total_area_hectares": round(total_area / 10000, 2),
+                "feedback": feedback_stats,
+                "ward_distribution": ward_stats
+            }
+        })
+        
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+# ========================================
+# ENVIRONMENTAL MONITORING ENDPOINTS
+# ========================================
+
+@app.route('/api/environmental/metrics')
+def environmental_metrics():
+    """Get environmental monitoring metrics."""
+    try:
+        # Mock environmental data
+        metrics = {
+            "air_quality": {
+                "pm25": 12.5,
+                "pm10": 25.3,
+                "aqi": 45,
+                "status": "Good",
+                "last_updated": datetime.datetime.now().isoformat()
+            },
+            "temperature": {
+                "current": 28.5,
+                "min": 22.3,
+                "max": 32.1,
+                "avg": 26.8,
+                "trend": "stable"
+            },
+            "biodiversity": {
+                "tree_species": 42,
+                "bird_species": 28,
+                "butterfly_species": 15,
+                "status": "Moderate"
+            },
+            "water_quality": {
+                "ph": 7.2,
+                "turbidity": 5.8,
+                "dissolved_oxygen": 8.4,
+                "status": "Good"
+            }
+        }
+        
+        return jsonify({"status": "success", "metrics": metrics})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+# ========================================
+# REPORT GENERATOR ENDPOINTS
+# ========================================
+
+@app.route('/api/reports/generate', methods=['POST'])
+def generate_report():
+    """Generate a custom report."""
+    try:
+        data = request.json
+        report_type = data.get('type', 'summary')
+        start_date = data.get('start_date')
+        end_date = data.get('end_date')
+        
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        
+        if report_type == 'summary':
+            # Summary report
+            cur.execute("""
+                SELECT 
+                    COUNT(*) as total_spaces,
+                    COALESCE(SUM(area_sq_m), 0) as total_area,
+                    COUNT(DISTINCT ward) as total_wards
+                FROM green_spaces
+            """)
+            summary = cur.fetchone()
+            
+            cur.execute("""
+                SELECT 
+                    type,
+                    COUNT(*) as count,
+                    SUM(area_sq_m) as area
+                FROM green_spaces
+                GROUP BY type
+                ORDER BY count DESC
+            """)
+            types = cur.fetchall()
+            
+            report_data = {
+                "type": "summary",
+                "generated_at": datetime.datetime.now().isoformat(),
+                "summary": summary,
+                "type_distribution": types
+            }
+            
+        elif report_type == 'feedback':
+            # Feedback report
+            query = """
+                SELECT 
+                    f.*,
+                    gs.name as green_space_name,
+                    TO_CHAR(f.created_at, 'DD Mon YYYY') as date
+                FROM public_feedback f
+                LEFT JOIN green_spaces gs ON f.green_space_id = gs.id
+            """
+            
+            if start_date and end_date:
+                query += f" WHERE f.created_at BETWEEN '{start_date}' AND '{end_date}'"
+            
+            query += " ORDER BY f.created_at DESC"
+            
+            cur.execute(query)
+            feedback = cur.fetchall()
+            
+            # Count by status
+            cur.execute("""
+                SELECT 
+                    status,
+                    COUNT(*) as count
+                FROM public_feedback
+                GROUP BY status
+            """)
+            status_counts = cur.fetchall()
+            
+            report_data = {
+                "type": "feedback",
+                "generated_at": datetime.datetime.now().isoformat(),
+                "period": {"start": start_date, "end": end_date},
+                "total_feedback": len(feedback),
+                "status_distribution": status_counts,
+                "feedback": feedback
+            }
+            
+        else:
+            return jsonify({"status": "error", "message": "Invalid report type"}), 400
+        
+        cur.close()
+        conn.close()
+        
+        return jsonify({"status": "success", "report": report_data})
+        
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
 if __name__ == '__main__':
-    app.run(debug=True)
+    debug_mode = os.environ.get('FLASK_ENV', 'production') != 'production'
+    app.run(debug=debug_mode, host='0.0.0.0', port=int(os.environ.get('PORT', 5000)))
+
+
