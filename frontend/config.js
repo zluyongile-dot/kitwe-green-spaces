@@ -7,7 +7,7 @@ const CONFIG = {
     
     // Production deployment
     production: {
-        API_BASE_URL: 'https://kitwe-green-spaces-fze8.vercel.app', // Vercel deployment
+        API_BASE_URL: 'https://kitwe-green-spaces-pb9s.vercel.app', // Updated Vercel deployment
         USE_FALLBACK: true // Use fallback data when backend is not available
     }
 };
