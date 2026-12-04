@@ -18,17 +18,30 @@ const isLocal = window.location.hostname === 'localhost' ||
                 window.location.hostname === '' ||
                 window.location.port === '8000'; // Local HTTP server
 
+// GitHub Pages detection
+const isGitHubPages = window.location.hostname.endsWith('.github.io');
+
 // Export the appropriate config
 window.APP_CONFIG = isLocal ? CONFIG.local : CONFIG.production;
 
-console.log('🔧 Environment:', isLocal ? 'Local Development' : 'Production (Vercel)');
+console.log('🔧 Environment:', isLocal ? 'Local Development' : (isGitHubPages ? 'GitHub Pages' : 'Production (Vercel)'));
 console.log('🌐 API Base URL:', window.APP_CONFIG.API_BASE_URL);
 console.log('📍 Current hostname:', window.location.hostname);
 
 // Fallback data loader function
-window.loadGreenSpacesWithFallback = async function() {
+window.loadGreenSpacesWithFallback = async function(forceRefresh) {
+    // On GitHub Pages skip the API call entirely — the backend isn't reachable
+    // from a cross-origin browser request, so go straight to fallback data.
+    if (isGitHubPages) {
+        if (window.FALLBACK_GREEN_SPACES) {
+            console.log('✅ GitHub Pages: using fallback data (' + window.FALLBACK_GREEN_SPACES.features.length + ' green spaces)');
+            return window.FALLBACK_GREEN_SPACES;
+        }
+        throw new Error('No fallback data available');
+    }
+
     try {
-        // Try to load from API first
+        // Try to load from API first (local dev or other hosts)
         const timestamp = new Date().getTime();
         const response = await fetch(`${window.APP_CONFIG.API_BASE_URL}/api/green-spaces?t=${timestamp}`, {
             cache: 'no-cache',
