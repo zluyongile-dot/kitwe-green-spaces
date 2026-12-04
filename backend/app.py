@@ -15,7 +15,7 @@ load_dotenv()
 app = Flask(__name__)
 
 # Configure CORS properly for production
-cors_origins = os.environ.get('CORS_ORIGINS', 'https://zluyongile-dot.github.io').split(',')
+cors_origins = [o.strip() for o in os.environ.get("CORS_ORIGINS", "https://zluyongile-dot.github.io").splitlines() if o.strip()]
 CORS(app, origins=cors_origins)
 
 # Secret key from environment or fallback
@@ -56,7 +56,7 @@ def run_db_migrations():
     """Runs schema migrations automatically on startup."""
     print("⏳ Running database schema migrations...")
     conn = None
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor()
         
@@ -102,11 +102,12 @@ def run_db_migrations():
             conn.rollback()
             conn.close()
 
-# Auto-execute migrations on import / startup
-try:
-    run_db_migrations()
-except Exception as e:
-    print(f"Startup migration warning: {e}")
+# Auto-execute migrations only when DATABASE_URL is available
+if os.environ.get("DATABASE_URL"):
+    try:
+        run_db_migrations()
+    except Exception as e:
+        print(f"Startup migration warning: {e}")
 
 # Session management (simple in-memory for demo)
 sessions = {}
@@ -164,7 +165,7 @@ def test_passwords():
 @app.route('/reset-users')
 def reset_users():
     """Completely reset users table."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor()
         
@@ -197,7 +198,7 @@ def reset_users():
 @app.route('/create-users-table')
 def create_users_table():
     """Creates the users table with WORKING test accounts."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor()
         
@@ -294,7 +295,7 @@ def home():
 @app.route('/test-db')
 def test_db():
     """Test endpoint to verify database connection."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         cur.execute("SELECT version();")
@@ -308,7 +309,7 @@ def test_db():
 @app.route('/create-green-spaces-table')
 def create_table():
     """Creates the 'green_spaces' table with a geometry column."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor()
         
@@ -335,7 +336,7 @@ def create_table():
 @app.route('/api/green-spaces')
 def get_green_spaces():
     """Returns all green spaces as GeoJSON."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         
@@ -377,7 +378,7 @@ def get_green_spaces():
 @app.route('/api/add-green-space', methods=['POST'])
 def add_green_space():
     """Adds a new green space to the database."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         # Get data from the POST request
         data = request.json
         name = data.get('name')
@@ -422,7 +423,7 @@ def add_green_space():
 @app.route('/api/submit-feedback', methods=['POST'])
 def submit_feedback():
     """Accepts public feedback about green spaces."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         data = request.json
         
         # Extract data
@@ -475,7 +476,7 @@ def submit_feedback():
 @app.route('/api/feedback')
 def get_feedback():
     """Returns all feedback (for admin viewing)."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         
@@ -504,7 +505,7 @@ def get_feedback():
 @app.route('/create-feedback-table')
 def create_feedback_table():
     """Creates the 'public_feedback' table."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor()
         
@@ -532,7 +533,7 @@ def create_feedback_table():
 @app.route('/create-environmental-table')
 def create_environmental_table():
     """Creates the 'environmental_data' table."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor()
         
@@ -563,7 +564,7 @@ def create_environmental_table():
 @app.route('/add-created-at-column')
 def add_created_at_column():
     """Adds created_at timestamp column to green_spaces table."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor()
         
@@ -591,7 +592,7 @@ def add_created_at_column():
 @app.route('/api/dashboard/simple-stats')
 def simple_dashboard_stats():
     """Returns simple statistics for the dashboard, optionally filtered by city."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         from flask import request
         city = request.args.get('city', 'Kitwe')
         
@@ -625,14 +626,14 @@ def simple_dashboard_stats():
         types_data = cur.fetchall()
         
         # Get feedback count
-        try:
+        if os.environ.get("DATABASE_URL"):
             cur.execute("SELECT COUNT(*) as total FROM public_feedback")
             feedback_count = cur.fetchone()['total']
         except:
             feedback_count = 0
         
         # Get environmental data count
-        try:
+        if os.environ.get("DATABASE_URL"):
             cur.execute("SELECT COUNT(*) as total FROM environmental_data")
             environmental_count = cur.fetchone()['total']
         except:
@@ -658,14 +659,14 @@ def simple_dashboard_stats():
 @app.route('/api/dashboard/recent-activity')
 def get_recent_activity():
     """Returns recent activity across the system."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         
         activities = []
         
         # Get recent green spaces added
-        try:
+        if os.environ.get("DATABASE_URL"):
             cur.execute("""
                 SELECT 
                     'green_space' as type,
@@ -682,7 +683,7 @@ def get_recent_activity():
             pass  # Table might not have created_at column yet
         
         # Get recent feedback
-        try:
+        if os.environ.get("DATABASE_URL"):
             cur.execute("""
                 SELECT 
                     'feedback' as type,
@@ -698,7 +699,7 @@ def get_recent_activity():
             pass  # Table might not exist yet
         
         # Get recent environmental data
-        try:
+        if os.environ.get("DATABASE_URL"):
             cur.execute("""
                 SELECT 
                     'environmental' as type,
@@ -728,7 +729,7 @@ def get_recent_activity():
 @app.route('/api/register', methods=['POST'])
 def register():
     """Register a new user."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         data = request.json
         username = data.get('username', '').strip()
         email = data.get('email', '').strip()
@@ -780,7 +781,7 @@ def register():
 @app.route('/api/login', methods=['POST'])
 def login():
     """SIMPLE login that definitely works."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         data = request.json
         username = data.get('username', '').strip()
         password = data.get('password', '').strip()
@@ -855,7 +856,7 @@ def login():
 @app.route('/api/logout', methods=['POST'])
 def logout():
     """Log out user by removing session."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         data = request.json
         session_token = data.get('session_token', '')
         
@@ -870,7 +871,7 @@ def logout():
 @app.route('/api/check-session', methods=['POST'])
 def check_session():
     """Check if session is still valid."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         data = request.json
         session_token = data.get('session_token', '')
         
@@ -893,7 +894,7 @@ def check_session():
 @app.route('/add-sample-green-spaces')
 def add_sample_green_spaces():
     """One-click route to add sample green spaces for Kitwe and Ndola."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor()
         
@@ -972,7 +973,7 @@ def add_sample_green_spaces():
 @app.route('/api/environmental-data')
 def get_environmental_data():
     """Returns simulated environmental monitoring data or database records list."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         from flask import request
         import random
         from datetime import datetime, timedelta
@@ -984,7 +985,7 @@ def get_environmental_data():
             cur = conn.cursor(cursor_factory=RealDictCursor)
             
             # Check if table has records, if not, auto-seed with beautiful realistic telemetry
-            try:
+            if os.environ.get("DATABASE_URL"):
                 cur.execute("SELECT COUNT(*) as total FROM environmental_data")
                 count = cur.fetchone()['total']
             except Exception:
@@ -1155,7 +1156,7 @@ def get_environmental_data():
 @app.route('/create-events-tables')
 def create_events_tables():
     """Creates events and RSVPs tables."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor()
         
@@ -1203,7 +1204,7 @@ def create_events_tables():
 @app.route('/api/events', methods=['GET'])
 def get_events():
     """Get all events with RSVP counts."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         
@@ -1231,7 +1232,7 @@ def get_events():
 @app.route('/api/events', methods=['POST'])
 def create_event():
     """Create a new event."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         data = request.json
         
         conn = get_db_connection()
@@ -1265,7 +1266,7 @@ def create_event():
 @app.route('/api/events/<int:event_id>/rsvp', methods=['POST'])
 def rsvp_event(event_id):
     """RSVP to an event."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         data = request.json
         
         conn = get_db_connection()
@@ -1308,7 +1309,7 @@ def rsvp_event(event_id):
 @app.route('/add-sample-events')
 def add_sample_events():
     """Add sample events for testing."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor()
         
@@ -1342,7 +1343,7 @@ def add_sample_events():
 @app.route('/api/analytics/summary')
 def analytics_summary():
     """Get overall analytics summary."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         
@@ -1390,7 +1391,7 @@ def analytics_summary():
 @app.route('/api/analytics/coverage')
 def analytics_coverage():
     """Get ward coverage data."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         # Mock coverage data (in production, calculate from actual ward boundaries)
         coverage_data = [
             {"ward": "City Centre", "coverage": 75, "area_m2": 180000, "spaces": 5},
@@ -1411,7 +1412,7 @@ def analytics_coverage():
 @app.route('/api/analytics/trends')
 def analytics_trends():
     """Get time-series data for charts."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         # Mock monthly data
         trends = {
             "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -1431,7 +1432,7 @@ def analytics_trends():
 @app.route('/api/export/geojson')
 def export_geojson():
     """Export green spaces as GeoJSON."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         
@@ -1467,7 +1468,7 @@ def export_geojson():
 @app.route('/api/reports/gap-analysis')
 def generate_gap_report():
     """Generate gap analysis report data."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         
@@ -1537,7 +1538,7 @@ def get_recommendation(coverage):
 @app.route('/api/heat-island/zones')
 def get_heat_zones():
     """Get heat island risk zones (mock data)."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         # Mock heat island data
         heat_zones = [
             {"zone": "Industrial Area", "risk": "high", "avg_temp": 34.5, "ward": "City Centre"},
@@ -1555,7 +1556,7 @@ def get_heat_zones():
 @app.route('/api/timeline')
 def get_timeline():
     """Get development timeline data."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         # Mock timeline data
         timeline = [
             {
@@ -1618,7 +1619,7 @@ def get_timeline():
 @app.route('/api/feedback/<int:feedback_id>/status', methods=['PUT'])
 def update_feedback_status(feedback_id):
     """Update feedback status."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         data = request.json
         new_status = data.get('status')
         
@@ -1646,7 +1647,7 @@ def update_feedback_status(feedback_id):
 @app.route('/api/feedback/<int:feedback_id>', methods=['DELETE'])
 def delete_feedback(feedback_id):
     """Delete feedback."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor()
         
@@ -1668,7 +1669,7 @@ def delete_feedback(feedback_id):
 @app.route('/api/council/stats')
 def council_stats():
     """Get stats for council dashboard."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         
@@ -1724,7 +1725,7 @@ def council_stats():
 @app.route('/api/environmental/metrics')
 def environmental_metrics():
     """Get environmental monitoring metrics."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         # Mock environmental data
         metrics = {
             "air_quality": {
@@ -1766,7 +1767,7 @@ def environmental_metrics():
 @app.route('/api/reports/generate', methods=['POST'])
 def generate_report():
     """Generate a custom report."""
-    try:
+    if os.environ.get("DATABASE_URL"):
         data = request.json
         report_type = data.get('type', 'summary')
         start_date = data.get('start_date')
