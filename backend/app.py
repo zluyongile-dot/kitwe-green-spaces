@@ -51,6 +51,63 @@ def get_db_connection():
     db_config = get_db_config()
     conn = psycopg2.connect(**db_config)
     return conn
+
+def run_db_migrations():
+    """Runs schema migrations automatically on startup."""
+    print("⏳ Running database schema migrations...")
+    conn = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        
+        # 1. Add city column to green_spaces
+        cur.execute("""
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_name='green_spaces' AND column_name='city'
+        """)
+        if cur.fetchone() is None:
+            print("   + Adding column 'city' to 'green_spaces'")
+            cur.execute("ALTER TABLE green_spaces ADD COLUMN city VARCHAR(100) DEFAULT 'Kitwe'")
+            conn.commit()
+            
+        # 2. Add ndvi_value column to green_spaces
+        cur.execute("""
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_name='green_spaces' AND column_name='ndvi_value'
+        """)
+        if cur.fetchone() is None:
+            print("   + Adding column 'ndvi_value' to 'green_spaces'")
+            cur.execute("ALTER TABLE green_spaces ADD COLUMN ndvi_value FLOAT DEFAULT 0.45")
+            conn.commit()
+
+        # 3. Add city column to environmental_data
+        cur.execute("""
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_name='environmental_data' AND column_name='city'
+        """)
+        if cur.fetchone() is None:
+            print("   + Adding column 'city' to 'environmental_data'")
+            cur.execute("ALTER TABLE environmental_data ADD COLUMN city VARCHAR(100) DEFAULT 'Kitwe'")
+            conn.commit()
+
+        cur.close()
+        conn.close()
+        print("✅ Database schema migrations complete!")
+    except Exception as e:
+        print(f"⚠️ Migration warning/error (running rollback): {e}")
+        if conn:
+            conn.rollback()
+            conn.close()
+
+# Auto-execute migrations on import / startup
+try:
+    run_db_migrations()
+except Exception as e:
+    print(f"Startup migration warning: {e}")
+
 # Session management (simple in-memory for demo)
 sessions = {}
 
@@ -329,6 +386,8 @@ def add_green_space():
         ward = data.get('ward')
         lon = data.get('longitude')
         lat = data.get('latitude')
+        city = data.get('city', 'Kitwe')
+        ndvi_value = data.get('ndvi_value', 0.45)
         
         # Validate required fields
         if not all([name, lon, lat]):
@@ -339,10 +398,10 @@ def add_green_space():
         cur = conn.cursor()
         
         cur.execute("""
-            INSERT INTO green_spaces (name, type, area_sq_m, ward, geom)
-            VALUES (%s, %s, %s, %s, ST_SetSRID(ST_MakePoint(%s, %s), 4326))
+            INSERT INTO green_spaces (name, type, area_sq_m, ward, city, ndvi_value, geom)
+            VALUES (%s, %s, %s, %s, %s, %s, ST_SetSRID(ST_MakePoint(%s, %s), 4326))
             RETURNING id
-        """, (name, gtype, area, ward, lon, lat))
+        """, (name, gtype, area, ward, city, ndvi_value, lon, lat))
         
         new_id = cur.fetchone()[0]
         conn.commit()
@@ -531,25 +590,38 @@ def add_created_at_column():
         return jsonify({"status": "error", "message": str(e)}), 500
 @app.route('/api/dashboard/simple-stats')
 def simple_dashboard_stats():
-    """Returns simple statistics for the dashboard."""
+    """Returns simple statistics for the dashboard, optionally filtered by city."""
     try:
+        from flask import request
+        city = request.args.get('city', 'Kitwe')
+        
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         
+        # Build filter condition
+        if city.lower() == 'all':
+            filter_sql = ""
+            params = []
+        else:
+            filter_sql = "WHERE city = %s"
+            params = [city]
+            
         # Get total green spaces
-        cur.execute("SELECT COUNT(*) as total FROM green_spaces")
+        cur.execute(f"SELECT COUNT(*) as total FROM green_spaces {filter_sql}", params)
         total = cur.fetchone()['total']
         
         # Get total area
-        cur.execute("SELECT COALESCE(SUM(area_sq_m), 0) as area FROM green_spaces")
+        cur.execute(f"SELECT COALESCE(SUM(area_sq_m), 0) as area FROM green_spaces {filter_sql}", params)
         area = cur.fetchone()['area']
         
         # Get breakdown by type
         cur.execute("""
             SELECT type, COUNT(*) as count 
+>>>>>>> d49c6aa (Update: sync latest frontend and backend changes)
             FROM green_spaces 
+            {filter_sql}
             GROUP BY type
-        """)
+        """, params)
         types_data = cur.fetchall()
         
         # Get feedback count
@@ -820,48 +892,58 @@ def check_session():
         return jsonify({"status": "success", "valid": False})
 @app.route('/add-sample-green-spaces')
 def add_sample_green_spaces():
-    """One-click route to add sample green spaces."""
+    """One-click route to add sample green spaces for Kitwe and Ndola."""
     try:
         conn = get_db_connection()
         cur = conn.cursor()
         
-        # First, clear existing data if you want fresh start
-        # cur.execute("DELETE FROM green_spaces;")
+        # Clear existing data for a fresh comparative start
+        cur.execute("TRUNCATE TABLE green_spaces RESTART IDENTITY CASCADE;")
         
-        # Insert all sample green spaces
+        # Insert all sample green spaces (26 Kitwe + 12 Ndola)
         insert_sql = """
-        INSERT INTO green_spaces (name, type, area_sq_m, ward, geom) VALUES
-        ('Kitwe City Square', 'public_square', 18000, 'City Centre', ST_SetSRID(ST_MakePoint(28.213611, -12.817778), 4326)),
-        ('Central Park Kitwe', 'park', 35000, 'City Centre', ST_SetSRID(ST_MakePoint(28.210000, -12.815000), 4326)),
-        ('Copperbelt University Arboretum', 'forest', 42000, 'Riverside', ST_SetSRID(ST_MakePoint(28.226389, -12.825556), 4326)),
-        ('Kitwe Golf Club', 'golf_course', 380000, 'Ndeke', ST_SetSRID(ST_MakePoint(28.240000, -12.800000), 4326)),
-        ('Parklands Community Park', 'park', 22000, 'Parklands', ST_SetSRID(ST_MakePoint(28.208333, -12.827778), 4326)),
-        ('Riverside Gardens', 'garden', 15000, 'Parklands', ST_SetSRID(ST_MakePoint(28.206667, -12.831111), 4326)),
-        ('Mukuba Park', 'park', 28000, 'Parklands', ST_SetSRID(ST_MakePoint(28.204444, -12.829167), 4326)),
-        ('Nkana Sports Complex', 'sports_field', 55000, 'Nkana', ST_SetSRID(ST_MakePoint(28.218056, -12.810833), 4326)),
-        ('Nkana Dam Recreation Area', 'park', 95000, 'Nkana', ST_SetSRID(ST_MakePoint(28.221111, -12.808333), 4326)),
-        ('Wusakile Community Garden', 'garden', 12000, 'Wusakile', ST_SetSRID(ST_MakePoint(28.231944, -12.805000), 4326)),
-        ('Chimwemwe Children''s Park', 'park', 18000, 'Chimwemwe', ST_SetSRID(ST_MakePoint(28.195833, -12.834722), 4326)),
-        ('Chimwemwe Football Ground', 'sports_field', 32000, 'Chimwemwe', ST_SetSRID(ST_MakePoint(28.198056, -12.836111), 4326)),
-        ('Chimwemwe Market Garden', 'garden', 8500, 'Chimwemwe', ST_SetSRID(ST_MakePoint(28.200000, -12.838889), 4326)),
-        ('Mindolo Dam Park', 'park', 120000, 'Mindolo', ST_SetSRID(ST_MakePoint(28.234722, -12.832778), 4326)),
-        ('Mindolo Ecumenical Centre Gardens', 'garden', 25000, 'Mindolo', ST_SetSRID(ST_MakePoint(28.232500, -12.830556), 4326)),
-        ('Mindolo Lake View Park', 'park', 42000, 'Mindolo', ST_SetSRID(ST_MakePoint(28.236111, -12.828333), 4326)),
-        ('Buchi Park', 'park', 32000, 'Buchi', ST_SetSRID(ST_MakePoint(28.186111, -12.850000), 4326)),
-        ('Buchi Football Stadium', 'sports_field', 48000, 'Buchi', ST_SetSRID(ST_MakePoint(28.188889, -12.847222), 4326)),
-        ('Buchi Community Forest', 'forest', 65000, 'Buchi', ST_SetSRID(ST_MakePoint(28.183333, -12.845833), 4326)),
-        ('Garneton Public Park', 'park', 29000, 'Garneton', ST_SetSRID(ST_MakePoint(28.255556, -12.783333), 4326)),
-        ('Itimpi Nature Reserve', 'forest', 180000, 'Itimpi', ST_SetSRID(ST_MakePoint(28.266667, -12.775000), 4326)),
-        ('Kamitondo Community Garden', 'garden', 11000, 'Kamitondo', ST_SetSRID(ST_MakePoint(28.277778, -12.766667), 4326)),
-        ('Miseshi Public Square', 'public_square', 14000, 'Miseshi', ST_SetSRID(ST_MakePoint(28.244444, -12.791667), 4326)),
-        ('Riverside Nature Trail', 'forest', 88000, 'Riverside', ST_SetSRID(ST_MakePoint(28.229167, -12.822222), 4326)),
-        ('Kitwe Tennis Club Gardens', 'garden', 9500, 'City Centre', ST_SetSRID(ST_MakePoint(28.215000, -12.818889), 4326)),
-        ('Copperbelt Museum Gardens', 'garden', 12500, 'City Centre', ST_SetSRID(ST_MakePoint(28.212222, -12.816667), 4326)),
-        ('Kitwe Central Hospital Gardens', 'garden', 21000, 'City Centre', ST_SetSRID(ST_MakePoint(28.209167, -12.813889), 4326)),
-        ('Ndeke Village Green', 'park', 16500, 'Ndeke', ST_SetSRID(ST_MakePoint(28.237500, -12.803333), 4326)),
-        ('Kwacha Roundabout Garden', 'garden', 5500, 'Kwacha', ST_SetSRID(ST_MakePoint(28.205556, -12.823333), 4326)),
-        ('Mufuchani Stream Park', 'park', 31000, 'Chamboli', ST_SetSRID(ST_MakePoint(28.191667, -12.841667), 4326)),
-        ('Chisokone Market Green Space', 'public_square', 13500, 'City Centre', ST_SetSRID(ST_MakePoint(28.211389, -12.819444), 4326));
+        INSERT INTO green_spaces (name, type, area_sq_m, ward, city, ndvi_value, geom) VALUES
+        -- Kitwe Study Area (26 spaces)
+        ('Freedom Park', 'municipal_park', 45000, 'City Centre', 'Kitwe', 0.62, ST_SetSRID(ST_MakePoint(28.21551, -12.80693), 4326)),
+        ('Kitwe Playing Fields', 'sports_recreation', 65000, 'City Centre', 'Kitwe', 0.35, ST_SetSRID(ST_MakePoint(28.21822, -12.79229), 4326)),
+        ('Zambezi Way Park', 'neighborhood_park', 28000, 'Riverside', 'Kitwe', 0.55, ST_SetSRID(ST_MakePoint(28.23229, -12.79260), 4326)),
+        ('Fyapakale Park', 'neighborhood_park', 32000, 'Riverside', 'Kitwe', 0.58, ST_SetSRID(ST_MakePoint(28.23458, -12.79800), 4326)),
+        ('Burrum Park', 'neighborhood_park', 22000, 'Parklands', 'Kitwe', 0.51, ST_SetSRID(ST_MakePoint(28.243056, -12.802083), 4326)),
+        ('Kew Gardens Park', 'neighborhood_park', 19000, 'Parklands', 'Kitwe', 0.56, ST_SetSRID(ST_MakePoint(28.232778, -12.803889), 4326)),
+        ('Garden Park Stadium', 'sports_recreation', 28000, 'City Centre', 'Kitwe', 0.32, ST_SetSRID(ST_MakePoint(28.219722, -12.791389), 4326)),
+        ('Cheswa Park', 'neighborhood_park', 15000, 'Parklands', 'Kitwe', 0.53, ST_SetSRID(ST_MakePoint(28.2250, -12.8080), 4326)),
+        ('Kitwe Stream', 'tributary_stream', 15000, 'Riverside', 'Kitwe', 0.22, ST_SetSRID(ST_MakePoint(28.25811, -12.80936), 4326)),
+        ('Kafue River', 'major_river', 185000, 'Riverside', 'Kitwe', 0.10, ST_SetSRID(ST_MakePoint(28.250756572152678, -12.825001678275749), 4326)),
+        ('Mindolo Dam', 'dam_lake', 425000, 'Mindolo', 'Kitwe', 0.08, ST_SetSRID(ST_MakePoint(28.14111998142754, -12.790960190352685), 4326)),
+        ('Mwekwera Falls', 'waterfall_lake', 95000, 'Mwekwera', 'Kitwe', 0.18, ST_SetSRID(ST_MakePoint(28.358938982476428, -12.828180654957118), 4326)),
+        ('Chembe Bird Sanctuary Lake', 'lake_wetland', 285000, 'Chembe', 'Kitwe', 0.25, ST_SetSRID(ST_MakePoint(27.993929731853243, -12.832010423511084), 4326)),
+        ('Kumasamba Lodge Water', 'lake_fishing', 125000, 'Kumasamba', 'Kitwe', 0.15, ST_SetSRID(ST_MakePoint(28.23994476728268, -12.905264693431171), 4326)),
+        ('Ngoma Lake', 'lake', 165000, 'Ngoma', 'Kitwe', 0.05, ST_SetSRID(ST_MakePoint(28.24254722, -12.79860833), 4326)),
+        ('Country Side Dam', 'dam_lake', 95000, 'Mindolo', 'Kitwe', 0.09, ST_SetSRID(ST_MakePoint(28.1600, -12.7950), 4326)),
+        ('Chandamali Lake', 'lake', 110000, 'Garneton', 'Kitwe', 0.07, ST_SetSRID(ST_MakePoint(28.2550, -12.7850), 4326)),
+        ('Serene Gardens', 'commercial_garden', 12000, 'City Centre', 'Kitwe', 0.60, ST_SetSRID(ST_MakePoint(28.223056, -12.810278), 4326)),
+        ('Mist Gardens', 'commercial_garden', 15000, 'Riverside', 'Kitwe', 0.64, ST_SetSRID(ST_MakePoint(28.236111, -12.813889), 4326)),
+        ('Sunset Gardens Kitwe', 'commercial_event_garden', 18500, 'City Centre', 'Kitwe', 0.61, ST_SetSRID(ST_MakePoint(28.217778, -12.813056), 4326)),
+        ('Casablanca Gardens', 'commercial_garden', 14000, 'Nkana', 'Kitwe', 0.59, ST_SetSRID(ST_MakePoint(28.205556, -12.831944), 4326)),
+        ('Nkana Golf Club', 'golf_course_18hole', 485000, 'Nkana West', 'Kitwe', 0.42, ST_SetSRID(ST_MakePoint(28.17966, -12.82881), 4326)),
+        ('Nkana Cricket Club', 'cricket_ground', 35000, 'Nkana', 'Kitwe', 0.38, ST_SetSRID(ST_MakePoint(28.20839907714752, -12.830287133445191), 4326)),
+        ('Savanna Woodlands', 'miombo_woodland', 1250000, 'Surrounding Area', 'Kitwe', 0.82, ST_SetSRID(ST_MakePoint(28.25, -12.85), 4326)),
+        ('Dambos Seasonal Wetlands', 'grassland_wetland', 385000, 'Surrounding Area', 'Kitwe', 0.48, ST_SetSRID(ST_MakePoint(28.28, -12.82), 4326)),
+        ('CBU Nature Park', 'university_nature_park', 125000, 'Riverside', 'Kitwe', 0.74, ST_SetSRID(ST_MakePoint(28.239010623101414, -12.80234209672651), 4326)),
+        
+        -- Ndola Reference Area (12 spaces)
+        ('Ndola Golf Club', 'golf_course_18hole', 350000, 'Ndola Central', 'Ndola', 0.38, ST_SetSRID(ST_MakePoint(28.6400, -12.9750), 4326)),
+        ('Kanini Community Park', 'neighborhood_park', 22000, 'Kanini', 'Ndola', 0.52, ST_SetSRID(ST_MakePoint(28.6480, -12.9800), 4326)),
+        ('Itawa Springs Reserve', 'forest', 120000, 'Itawa', 'Ndola', 0.75, ST_SetSRID(ST_MakePoint(28.6650, -13.0100), 4326)),
+        ('Hillcrest Public Gardens', 'commercial_garden', 14000, 'Hillcrest', 'Ndola', 0.58, ST_SetSRID(ST_MakePoint(28.6380, -12.9650), 4326)),
+        ('Kavu Forest Reserve', 'forest', 450000, 'Kavu', 'Ndola', 0.81, ST_SetSRID(ST_MakePoint(28.6900, -12.9500), 4326)),
+        ('Dag Hammarskjöld Memorial Site', 'municipal_park', 90000, 'Hammarskjöld', 'Ndola', 0.72, ST_SetSRID(ST_MakePoint(28.5200, -12.9780), 4326)),
+        ('Ndola Boating Club Lake', 'dam_lake', 150000, 'Itawa', 'Ndola', 0.12, ST_SetSRID(ST_MakePoint(28.6550, -13.0200), 4326)),
+        ('Chifubu Sports Ground', 'sports_recreation', 45000, 'Chifubu', 'Ndola', 0.32, ST_SetSRID(ST_MakePoint(28.6600, -12.9450), 4326)),
+        ('Kansenji Linear Park', 'neighborhood_park', 18000, 'Kansenji', 'Ndola', 0.55, ST_SetSRID(ST_MakePoint(28.6250, -12.9700), 4326)),
+        ('Jubilee Park Ndola', 'municipal_park', 25000, 'City Centre', 'Ndola', 0.61, ST_SetSRID(ST_MakePoint(28.6420, -12.9820), 4326)),
+        ('Masala Community Garden', 'commercial_garden', 8500, 'Masala', 'Ndola', 0.48, ST_SetSRID(ST_MakePoint(28.6300, -13.0150), 4326)),
+        ('Mapepe Woodland', 'forest', 280000, 'Kavu', 'Ndola', 0.78, ST_SetSRID(ST_MakePoint(28.6950, -12.9900), 4326));
         """
         
         cur.execute(insert_sql)
@@ -876,11 +958,11 @@ def add_sample_green_spaces():
         
         return jsonify({
             "status": "success",
-            "message": f"Added 31 sample green spaces to Kitwe!",
+            "message": f"Successfully seeded 38 green spaces (26 Kitwe + 12 Ndola)!",
             "total_green_spaces": total,
             "next_steps": [
                 "Visit /api/green-spaces to see all green spaces",
-                "Visit /api/dashboard/simple-stats for statistics",
+                "Visit /api/dashboard/simple-stats?city=all for statistics",
                 "Add more via /api/add-green-space endpoint"
             ]
         })
