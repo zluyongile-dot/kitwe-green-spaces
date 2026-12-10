@@ -1,4 +1,4 @@
-// Fallback data for Kitwe & Ndola Green Spaces GIS Map - 26 Kitwe + 12 Ndola Locations with NDVI and City properties
+// Fallback data for Zambia Green Spaces GIS Map - 26 Kitwe + 12 Ndola Locations with NDVI and City properties
 window.FALLBACK_GREEN_SPACES = {
     "type": "FeatureCollection",
     "features": [

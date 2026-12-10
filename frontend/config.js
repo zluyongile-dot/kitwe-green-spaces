@@ -1,4 +1,4 @@
-// Configuration for different environments
+﻿// Configuration for different environments
 const isLocalHost = window.location.hostname === 'localhost' ||
                     window.location.hostname === '127.0.0.1' ||
                     window.location.hostname === '' ||
@@ -14,7 +14,7 @@ const CONFIG = {
 
     // Production deployment (same-origin on Vercel, or Vercel API URL on GitHub Pages)
     production: {
-        API_BASE_URL: isGitHubPages ? 'https://kitwe-green-spaces-fze8.vercel.app' : '',
+        API_BASE_URL: isGitHubPages ? 'https://zambia-green-spaces-fze8.vercel.app' : '',
         USE_FALLBACK: true // Use fallback data when backend is not available
     }
 };

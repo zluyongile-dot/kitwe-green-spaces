@@ -1,4 +1,4 @@
-// Appwrite Integration for Kitwe Green Spaces
+﻿// Appwrite Integration for Zambia Green Spaces
 // Replace your Flask API calls with these functions
 
 // Initialize Appwrite

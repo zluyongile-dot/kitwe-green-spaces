@@ -1,4 +1,4 @@
-// Static green spaces data for Kitwe & Ndola Green Spaces GIS Map - 26 Kitwe + 12 Ndola Locations with NDVI and City properties
+// Static green spaces data for Zambia Green Spaces GIS Map - 26 Kitwe + 12 Ndola Locations with NDVI and City properties
 const STATIC_GREEN_SPACES_DATA = {
     "type": "FeatureCollection",
     "features": [

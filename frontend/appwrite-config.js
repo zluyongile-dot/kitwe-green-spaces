@@ -1,4 +1,4 @@
-// Appwrite Configuration for Kitwe Green Spaces
+﻿// Appwrite Configuration for Zambia Green Spaces
 // This replaces your Flask backend completely!
 
 const APPWRITE_CONFIG = {

@@ -1,4 +1,4 @@
-// ========================================
+﻿// ========================================
 // PHASE 2: EVENTS SYSTEM
 // ========================================
 
@@ -417,7 +417,7 @@ async function showTimeline() {
 
 function showAPIDoc() {
     const apiDoc = `
-KITWE GREEN SPACES API DOCUMENTATION
+Zambia Green Spaces API DOCUMENTATION
 
 Base URL: http://localhost:5000
 
@@ -478,3 +478,4 @@ navTabs.forEach(tab => {
         }
     });
 });
+
