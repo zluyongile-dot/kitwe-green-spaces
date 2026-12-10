@@ -1,437 +1,304 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Report Green Space Issue | Kitwe</title>
-    
-    <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">    
-    <!-- Dark Mode CSS -->
-    <link rel="stylesheet" href="dark-mode.css">
-    
-    <!-- Your Custom CSS -->
-    <link rel="stylesheet" href="style.css">
-    
-    <!-- Feedback Page Specific Styles -->
-    <style>
-        /* Fix scrolling issues */
-        html, body {
-            overflow-x: hidden !important;
-            overflow-y: auto !important;
-            height: auto !important;
-            min-height: 100vh !important;
-            max-height: none !important;
-        }
-        
-        /* Override any conflicting styles */
-        * {
-            max-height: none !important;
-        }
-        
-        /* Feedback Page Overrides */
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-            background: #f8f9fa;
-            padding: 20px;
-            min-height: 100vh;
-            position: static !important;
-            height: auto !important;
-            overflow: visible !important;
-            overflow-y: auto !important;
-            overflow-x: hidden !important;
-        }
-        
-        /* Ensure all containers allow scrolling */
-        .container, .container-fluid {
-            overflow: visible !important;
-        }
-        
-        .feedback-container {
-            max-width: 800px;
-            margin: 0 auto;
-            background: white;
-            border-radius: 15px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-            overflow: visible !important;
-        }
-        
-        .feedback-header {
-            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
-            color: white;
-            padding: 30px;
-            text-align: center;
-            position: relative;
-        }
-        
-        .back-button {
-            position: absolute;
-            left: 20px;
-            top: 50%;
-            transform: translateY(-50%);
-            background: rgba(255,255,255,0.2);
-            color: white;
-            border: none;
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-        
-        .back-button:hover {
-            background: rgba(255,255,255,0.3);
-            transform: translateY(-50%) scale(1.1);
-        }
-        
-        .feedback-body {
-            padding: 30px;
-        }
-        
-        .info-box {
-            background: #e3f2fd;
-            padding: 20px;
-            border-radius: 10px;
-            margin-bottom: 30px;
-            border-left: 4px solid #2196f3;
-        }
-        
-        .form-label {
-            font-weight: 600;
-            color: #333;
-            margin-bottom: 8px;
-        }
-        
-        .form-control, .form-select {
-            border-radius: 8px;
-            border: 2px solid #e0e0e0;
-            padding: 12px 15px;
-            transition: all 0.3s;
-        }
-        
-        .form-control:focus, .form-select:focus {
-            border-color: var(--primary-color);
-            box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.1);
-        }
-        
-        textarea.form-control {
-            resize: vertical;
-            min-height: 120px;
-        }
-        
-        .required::after {
-            content: " *";
-            color: #d32f2f;
-        }
-        
-        .btn-submit {
-            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
-            color: white;
-            border: none;
-            padding: 14px 30px;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 16px;
-            width: 100%;
-            transition: all 0.3s;
-        }
-        
-        .btn-submit:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(46, 125, 50, 0.3);
-        }
-        
-        .message-box {
-            margin-top: 20px;
-            padding: 20px;
-            border-radius: 10px;
-            display: none;
-        }
-        
-        .message-success {
-            background: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
-        }
-        
-        .message-error {
-            background: #f8d7da;
-            color: #721c24;
-            border: 1px solid #f5c6cb;
-        }
-        
-        .back-link {
-            display: inline-block;
-            margin-bottom: 20px;
-            color: var(--primary-color);
-            text-decoration: none;
-            font-weight: 600;
-        }
-        
-        .back-link:hover {
-            text-decoration: underline;
-        }
-        
-        /* Responsive */
-        @media (max-width: 768px) {
-            body {
-                padding: 10px;
-            }
-            
-            .feedback-header {
-                padding: 20px;
-            }
-            
-            .feedback-body {
-                padding: 20px;
-            }
-        }
-    </style>
-    <link rel="stylesheet" href="page-dark.css">
-    <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Report an Issue — Zambia Green Spaces</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<script src="config.js"></script>
+<style>
+html, body { min-height: 100vh; overflow-y: auto; overflow-x: hidden; }
+body { background: var(--bg-base); color: var(--text); }
+
+.page-wrap {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+}
+
+.page-header {
+    margin-bottom: 28px;
+}
+.page-header .back-link {
+    display: inline-flex; align-items: center; gap: 7px;
+    color: var(--text-muted); text-decoration: none; font-size: .8rem;
+    margin-bottom: 20px; transition: color .15s;
+}
+.page-header .back-link:hover { color: var(--green-light); }
+.page-header h1 {
+    font-family: var(--font-display);
+    font-size: 1.5rem; font-weight: 700; color: var(--text);
+    margin-bottom: 6px;
+}
+.page-header p { font-size: .85rem; color: var(--text-muted); }
+
+.info-banner {
+    display: flex; gap: 12px; align-items: flex-start;
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    border-left: 3px solid var(--cyan);
+    border-radius: var(--radius-md); padding: 14px 16px;
+    margin-bottom: 24px;
+}
+.info-banner i { color: var(--cyan); margin-top: 2px; font-size: .9rem; }
+.info-banner p { font-size: .8rem; color: var(--text-muted); line-height: 1.6; margin: 0; }
+
+.form-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+}
+
+.form-section { margin-bottom: 20px; }
+.form-section:last-of-type { margin-bottom: 0; }
+
+.form-label {
+    display: block; font-size: .75rem; font-weight: 600;
+    color: var(--text-muted); margin-bottom: 7px;
+    text-transform: uppercase; letter-spacing: .4px;
+}
+.required::after { content: " *"; color: var(--red); }
+
+.form-input, .form-select, .form-textarea {
+    width: 100%; padding: 10px 13px;
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-size: .84rem; font-family: var(--font-body);
+    transition: border-color .2s, box-shadow .2s;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+    outline: none; border-color: var(--green);
+    box-shadow: 0 0 0 3px var(--green-dim);
+}
+.form-input::placeholder, .form-textarea::placeholder { color: var(--text-faint); }
+.form-select { cursor: pointer; }
+.form-select option { background: var(--bg-card); }
+.form-textarea { resize: vertical; min-height: 110px; line-height: 1.6; }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+.form-divider {
+    border: none; border-top: 1px solid var(--border);
+    margin: 24px 0;
+}
+
+.optional-tag {
+    font-size: .65rem; font-weight: 500; color: var(--text-faint);
+    margin-left: 6px; text-transform: none; letter-spacing: 0;
+}
+
+.btn-submit {
+    width: 100%; padding: 12px; border: none;
+    background: var(--green); color: #090e1d;
+    border-radius: var(--radius-sm); font-size: .9rem;
+    font-weight: 700; font-family: var(--font-body);
+    cursor: pointer; display: flex; align-items: center;
+    justify-content: center; gap: 9px; transition: background .2s, transform .15s;
+    margin-top: 24px;
+}
+.btn-submit:hover { background: var(--green-light); transform: translateY(-1px); }
+.btn-submit:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+
+.message-box {
+    display: none; margin-top: 18px; padding: 16px 18px;
+    border-radius: var(--radius-md); font-size: .84rem; line-height: 1.6;
+}
+.message-success {
+    background: var(--green-dim); border: 1px solid var(--border-green);
+    color: var(--green-light);
+}
+.message-error {
+    background: rgba(239,68,68,.08); border: 1px solid rgba(239,68,68,.3);
+    color: var(--red);
+}
+
+.success-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.success-actions a {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: .78rem; font-weight: 600; padding: 7px 14px;
+    border-radius: 6px; text-decoration: none; transition: all .15s;
+}
+.success-actions .sa-primary { background: var(--green); color: #090e1d; }
+.success-actions .sa-primary:hover { background: var(--green-light); }
+.success-actions .sa-ghost { color: var(--text-muted); border: 1px solid var(--border); }
+.success-actions .sa-ghost:hover { color: var(--text); border-color: var(--border-hover); }
+
+@media (max-width: 600px) {
+    .form-row { grid-template-columns: 1fr; }
+    .form-card { padding: 20px; }
+}
+</style>
 </head>
 <body>
-    <div class="container">
-        <a href="index.html" class="back-link">
-            <i class="fas fa-arrow-left me-2"></i>Back to Map
-        </a>
-        
-        <div class="feedback-container">
-            <!-- Header -->
-            <div class="feedback-header">
-                <button class="back-button" onclick="window.location.href='index.html'" title="Back to Map">
-                    <i class="fas fa-arrow-left"></i>
-                </button>
-                <h2><i class="fas fa-flag me-2"></i>Report Green Space Issue</h2>
-                <p class="mb-0">Help us maintain Kitwe's green spaces</p>
-            </div>
-            
-            <!-- Body -->
-            <div class="feedback-body">
-                <div class="info-box">
-                    <h5><i class="fas fa-info-circle me-2"></i>Citizen Reporting Portal</h5>
-                    <p class="mb-0">
-                        Help us maintain Kitwe's green spaces by reporting issues like damaged facilities, 
-                        illegal dumping, or suggesting improvements. Your feedback will be reviewed by the 
-                        Kitwe City Council.
-                    </p>
-                </div>
-                
-                <form id="feedbackForm">
-                    <!-- Green Space Selection -->
-                    <div class="mb-4">
-                        <label for="green_space" class="form-label required">Select Green Space</label>
-                        <select class="form-select" id="green_space" required>
-                            <option value="">-- Choose a green space --</option>
-                            <option value="other">Other location (specify below)</option>
-                        </select>
-                    </div>
-                    
-                    <!-- Issue Type -->
-                    <div class="mb-4">
-                        <label for="issue_type" class="form-label required">Issue Type</label>
-                        <select class="form-select" id="issue_type" required>
-                            <option value="">-- Select issue type --</option>
-                            <option value="damage">Damaged Facilities</option>
-                            <option value="maintenance">Poor Maintenance</option>
-                            <option value="dumping">Illegal Dumping</option>
-                            <option value="safety">Safety Concern</option>
-                            <option value="suggestion">Improvement Suggestion</option>
-                            <option value="other">Other</option>
-                        </select>
-                    </div>
-                    
-                    <!-- Description -->
-                    <div class="mb-4">
-                        <label for="description" class="form-label required">Description</label>
-                        <textarea class="form-control" id="description" required 
-                                  placeholder="Please describe the issue in detail..."></textarea>
-                    </div>
-                    
-                    <!-- Location Details -->
-                    <div class="mb-4">
-                        <label for="location_details" class="form-label">Location Details (if not in dropdown)</label>
-                        <input type="text" class="form-control" id="location_details" 
-                               placeholder="e.g., Near Kitwe Central Market, along Chingola Road">
-                    </div>
-                    
-                    <!-- Contact Information -->
-                    <div class="mb-4">
-                        <label class="form-label">Your Contact (Optional)</label>
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <input type="text" class="form-control" id="user_name" placeholder="Your name">
-                            </div>
-                            <div class="col-md-6">
-                                <input type="email" class="form-control" id="user_email" placeholder="Email address">
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Submit Button -->
-                    <button type="submit" class="btn btn-submit">
-                        <i class="fas fa-paper-plane me-2"></i>Submit Report
-                    </button>
-                </form>
-                
-                <!-- Message Box -->
-                <div id="message" class="message-box"></div>
-            </div>
-        </div>
-    </div>
-    
-    <!-- JavaScript -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    
-    <script>
-        // Load green spaces into dropdown
-        async function loadGreenSpaces() {
-            try {
-                const apiBase = window.APP_CONFIG ? window.APP_CONFIG.API_BASE_URL : ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:5000' : '');
-                const response = await fetch(`${apiBase}/api/green-spaces`);
-                const data = await response.json();
-                
-                const select = document.getElementById('green_space');
-                
-                // Clear existing options except first two
-                while (select.options.length > 2) {
-                    select.remove(2);
-                }
-                
-                // Add green spaces from database
-                if (data.features) {
-                    data.features.forEach(feature => {
-                        const props = feature.properties;
-                        const option = document.createElement('option');
-                        option.value = props.id;
-                        option.textContent = `${props.name} (${props.type || 'N/A'})`;
-                        select.appendChild(option);
-                    });
-                }
-                
-            } catch (error) {
-                console.error('Error loading green spaces:', error);
-            }
-        }
-        
-        // Handle form submission
-        document.getElementById('feedbackForm').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            // Show loading state
-            const submitBtn = this.querySelector('button[type="submit"]');
-            const originalText = submitBtn.innerHTML;
-            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Submitting...';
-            submitBtn.disabled = true;
-            
-            // Get form data
-            const formData = {
-                green_space_id: document.getElementById('green_space').value === 'other' ? null : parseInt(document.getElementById('green_space').value),
-                user_name: document.getElementById('user_name').value || 'Anonymous',
-                user_email: document.getElementById('user_email').value,
-                issue_type: document.getElementById('issue_type').value,
-                description: document.getElementById('description').value
-            };
-            
-            // If "other" location selected, add location details
-            if (document.getElementById('green_space').value === 'other') {
-                const locationDetails = document.getElementById('location_details').value;
-                if (locationDetails) {
-                    formData.description += `\n\nLocation: ${locationDetails}`;
-                }
-            }
-            
-            // Clear previous message
-            const messageDiv = document.getElementById('message');
-            messageDiv.style.display = 'none';
-            messageDiv.className = 'message-box';
-            
-            try {
-                // Submit to backend API
-                const apiBase = window.APP_CONFIG ? window.APP_CONFIG.API_BASE_URL : ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:5000' : '');
-                const response = await fetch(`${apiBase}/api/submit-feedback`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(formData)
-                });
-                
-                const result = await response.json();
-                
-                if (result.status === 'success') {
-                    // Show success message
-                    messageDiv.innerHTML = `
-                        <h4 class="mb-3"><i class="fas fa-check-circle me-2"></i>Report Submitted Successfully!</h4>
-                        <p>Thank you for helping improve Kitwe's green spaces.</p>
-                        <p><strong>Report ID:</strong> ${result.feedback_id}</p>
-                        <p>The Kitwe City Council will review your report within 5-7 working days.</p>
-                        <div class="mt-3">
-                            <a href="index.html" class="btn btn-sm btn-primary me-2">
-                                <i class="fas fa-map me-1"></i>Return to Map
-                            </a>
-                            <button class="btn btn-sm btn-outline-primary" onclick="location.reload()">
-                                <i class="fas fa-plus me-1"></i>Submit Another Report
-                            </button>
-                        </div>
-                    `;
-                    messageDiv.className = 'message-box message-success';
-                    messageDiv.style.display = 'block';
-                    
-                    // Clear form
-                    document.getElementById('feedbackForm').reset();
-                    
-                } else {
-                    // Show error message
-                    messageDiv.textContent = `Error: ${result.message}`;
-                    messageDiv.className = 'message-box message-error';
-                    messageDiv.style.display = 'block';
-                }
-                
-            } catch (error) {
-                messageDiv.textContent = `Network error: ${error.message}. Make sure the backend is running.`;
-                messageDiv.className = 'message-box message-error';
-                messageDiv.style.display = 'block';
-            } finally {
-                // Restore button state
-                submitBtn.innerHTML = originalText;
-                submitBtn.disabled = false;
-            }
-        });
-        
-        // Load green spaces when page loads
-        document.addEventListener('DOMContentLoaded', loadGreenSpaces);
-    </script>
-    
-    <!-- Dark Mode Script -->
-    <script src="dark-mode.js"></script>
 
-    <script>
-    (function(){
-        var page = window.location.pathname.split('/').pop();
-        function lnk(href,icon,label){ var a=document.createElement('a');a.href=href;if(page===href)a.className='active';a.innerHTML='<i class="fas fa-'+icon+'"></i> '+label;return a; }
-        var bar = document.createElement('div');
-        bar.id = 'kgs-topbar';
-        var brand=document.createElement('a');brand.className='brand';brand.href='home.html';
-        brand.innerHTML='<span class="dot"><i class="fas fa-tree"></i></span>Zambia Green Spaces';
-        var links=document.createElement('div');links.className='links';
-        links.appendChild(lnk('index.html','map','Map'));
-        links.appendChild(lnk('simpledashboard.html','chart-bar','Dashboard'));
-        links.appendChild(lnk('3d-view.html','satellite-dish','Satellite Tour'));
-        links.appendChild(lnk('about-green-spaces.html','info-circle','About'));
-        var cta=document.createElement('a');cta.href='index.html';cta.className='cta';cta.innerHTML='<i class="fas fa-map"></i> Launch Map';
-        links.appendChild(cta);
-        bar.appendChild(brand);bar.appendChild(links);
-        document.body.insertBefore(bar,document.body.firstChild);
-    })();
-    </script>
+<script src="nav.js" data-active="report"></script>
+
+<div class="page-wrap">
+    <div class="page-header">
+        <a href="index.html" class="back-link">
+            <i class="fas fa-arrow-left"></i> Back to Map
+        </a>
+        <h1><i class="fas fa-flag" style="color:var(--green-light);margin-right:10px;"></i>Report an Issue</h1>
+        <p>Help maintain Zambia's green spaces by flagging problems or suggesting improvements.</p>
+    </div>
+
+    <div class="info-banner">
+        <i class="fas fa-info-circle"></i>
+        <p>Reports are reviewed by local authorities. Anonymous submissions are accepted. For urgent safety concerns, contact your local council directly.</p>
+    </div>
+
+    <div class="form-card">
+        <form id="feedbackForm" novalidate>
+
+            <div class="form-section">
+                <label class="form-label required" for="green_space">Green Space</label>
+                <select class="form-select" id="green_space" required>
+                    <option value="">Select a location…</option>
+                    <option value="other">Other / Not listed</option>
+                </select>
+            </div>
+
+            <div class="form-section">
+                <label class="form-label required" for="issue_type">Issue Type</label>
+                <select class="form-select" id="issue_type" required>
+                    <option value="">Select issue type…</option>
+                    <option value="damage">Damaged Facilities</option>
+                    <option value="maintenance">Poor Maintenance</option>
+                    <option value="dumping">Illegal Dumping</option>
+                    <option value="safety">Safety Concern</option>
+                    <option value="encroachment">Encroachment / Land Grab</option>
+                    <option value="wildlife">Wildlife Incident</option>
+                    <option value="suggestion">Improvement Suggestion</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+
+            <div class="form-section">
+                <label class="form-label required" for="description">Description</label>
+                <textarea class="form-textarea" id="description" required
+                    placeholder="Describe what you observed in as much detail as possible…"></textarea>
+            </div>
+
+            <div class="form-section">
+                <label class="form-label" for="location_details">
+                    Specific Location <span class="optional-tag">(optional)</span>
+                </label>
+                <input class="form-input" type="text" id="location_details"
+                    placeholder="e.g. Near the main entrance, east side of the lake…">
+            </div>
+
+            <hr class="form-divider">
+
+            <div class="form-row">
+                <div class="form-section" style="margin-bottom:0;">
+                    <label class="form-label" for="user_name">
+                        Your Name <span class="optional-tag">(optional)</span>
+                    </label>
+                    <input class="form-input" type="text" id="user_name" placeholder="Anonymous">
+                </div>
+                <div class="form-section" style="margin-bottom:0;">
+                    <label class="form-label" for="user_email">
+                        Email <span class="optional-tag">(optional)</span>
+                    </label>
+                    <input class="form-input" type="email" id="user_email" placeholder="For follow-up only">
+                </div>
+            </div>
+
+            <button type="submit" class="btn-submit" id="submitBtn">
+                <i class="fas fa-paper-plane"></i> Submit Report
+            </button>
+        </form>
+
+        <div id="message" class="message-box"></div>
+    </div>
+</div>
+
+<script>
+async function loadGreenSpaces() {
+    try {
+        const apiBase = window.APP_CONFIG ? window.APP_CONFIG.API_BASE_URL : '';
+        const response = await fetch(`${apiBase}/api/green-spaces`);
+        const data = await response.json();
+        const select = document.getElementById('green_space');
+        if (data.features) {
+            data.features.slice(0, 200).forEach(f => {
+                const p = f.properties;
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = p.name + (p.province ? ` — ${p.province}` : '');
+                select.appendChild(opt);
+            });
+        }
+    } catch (e) {
+        // Fallback: use bundled data if available
+        if (window.FALLBACK_GREEN_SPACES) {
+            const select = document.getElementById('green_space');
+            window.FALLBACK_GREEN_SPACES.features.slice(0, 100).forEach(f => {
+                const p = f.properties;
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = p.name + (p.province ? ` — ${p.province}` : '');
+                select.appendChild(opt);
+            });
+        }
+    }
+}
+
+document.getElementById('feedbackForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    const msg = document.getElementById('message');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting…';
+    msg.style.display = 'none';
+
+    const payload = {
+        green_space_id: document.getElementById('green_space').value === 'other' ? null : parseInt(document.getElementById('green_space').value) || null,
+        user_name: document.getElementById('user_name').value.trim() || 'Anonymous',
+        user_email: document.getElementById('user_email').value.trim(),
+        issue_type: document.getElementById('issue_type').value,
+        description: document.getElementById('description').value.trim()
+    };
+    const loc = document.getElementById('location_details').value.trim();
+    if (loc) payload.description += `\n\nLocation note: ${loc}`;
+
+    try {
+        const apiBase = window.APP_CONFIG ? window.APP_CONFIG.API_BASE_URL : '';
+        const res = await fetch(`${apiBase}/api/submit-feedback`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        if (result.status === 'success') {
+            msg.className = 'message-box message-success';
+            msg.innerHTML = `
+                <strong><i class="fas fa-check-circle"></i> Report submitted — thank you.</strong><br>
+                Report ID: <code>${result.feedback_id}</code>. Your report will be reviewed within 5–7 working days.
+                <div class="success-actions">
+                    <a href="index.html" class="sa-primary"><i class="fas fa-map"></i> Back to Map</a>
+                    <a href="#" class="sa-ghost" onclick="document.getElementById('feedbackForm').reset();document.getElementById('message').style.display='none';return false;">Submit Another</a>
+                </div>`;
+            msg.style.display = 'block';
+            this.reset();
+        } else {
+            throw new Error(result.message);
+        }
+    } catch (err) {
+        msg.className = 'message-box message-error';
+        msg.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${err.message || 'Could not submit. Please try again.'}`;
+        msg.style.display = 'block';
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Report';
+    }
+});
+
+document.addEventListener('DOMContentLoaded', loadGreenSpaces);
+</script>
+
 </body>
 </html>
-
