@@ -1,27 +1,71 @@
 from werkzeug.security import generate_password_hash, check_password_hash
 import secrets
 import datetime
+import decimal
+import os
+from urllib.parse import urlparse, parse_qs
 from flask import Flask, jsonify, request
+from flask.json.provider import DefaultJSONProvider
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from flask_cors import CORS  # Important for frontend-backend communication
+from dotenv import load_dotenv
+
+load_dotenv()
+
+class CustomJSONProvider(DefaultJSONProvider):
+    """Serialize PostgreSQL date/time and Decimal values cleanly to JSON."""
+    def default(self, obj):
+        if isinstance(obj, (datetime.datetime, datetime.date, datetime.time)):
+            return obj.isoformat()
+        if isinstance(obj, decimal.Decimal):
+            return float(obj)
+        return super().default(obj)
 
 app = Flask(__name__)
-CORS(app)  # This allows your frontend to talk to the backend
+app.json = CustomJSONProvider(app)
 
-# Database connection parameters - UPDATE THE PASSWORD!
+# Configure CORS without header newline or quote issues
+_raw_cors = os.environ.get("CORS_ORIGINS", "")
+_cors_origins = [o.strip().strip('"').strip("'") for o in _raw_cors.replace(",", "\n").splitlines() if o.strip().strip('"').strip("'")]
+if _cors_origins:
+    CORS(app, origins=_cors_origins)
+else:
+    CORS(app)
+
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-secret-key-change-in-production').strip().strip('"').strip("'")
+
+# Local fallback connection parameters
 DB_CONFIG = {
     "dbname": "kitwe_green_spaces",
     "user": "postgres",
-    "password": "hapiness",  # 🔴 CHANGE THIS TO YOUR ACTUAL PASSWORD!
+    "password": "hapiness",
     "host": "localhost",
     "port": "5432"
 }
 
 def get_db_connection():
     """Creates and returns a connection to the PostgreSQL database."""
-    conn = psycopg2.connect(**DB_CONFIG)
-    return conn
+    database_url = os.environ.get("DATABASE_URL", "").strip().strip('"').strip("'").strip()
+    if database_url:
+        if database_url.startswith("postgres://"):
+            database_url = "postgresql://" + database_url[len("postgres://"):]
+        parsed = urlparse(database_url)
+        query_params = parse_qs(parsed.query)
+        conn_kwargs = {
+            "dbname": parsed.path.lstrip("/") or "postgres",
+            "user": parsed.username,
+            "password": parsed.password,
+            "host": parsed.hostname,
+            "port": parsed.port or 5432,
+        }
+        sslmode = query_params.get("sslmode", [None])[0]
+        if sslmode:
+            conn_kwargs["sslmode"] = sslmode
+        elif parsed.hostname and ("neon.tech" in parsed.hostname or "supabase" in parsed.hostname):
+            conn_kwargs["sslmode"] = "require"
+        return psycopg2.connect(**conn_kwargs)
+    return psycopg2.connect(**DB_CONFIG)
 
 def run_db_migrations():
     """Runs schema migrations automatically on startup."""
@@ -73,11 +117,12 @@ def run_db_migrations():
             conn.rollback()
             conn.close()
 
-# Auto-execute migrations on import / startup
-try:
-    run_db_migrations()
-except Exception as e:
-    print(f"Startup migration warning: {e}")
+# Auto-execute migrations only when DATABASE_URL is configured
+if os.environ.get("DATABASE_URL"):
+    try:
+        run_db_migrations()
+    except Exception as e:
+        print(f"Startup migration warning: {e}")
 
 # Session management (simple in-memory for demo)
 sessions = {}
@@ -262,6 +307,10 @@ def create_users_table():
 def home():
     return "Green Space Mapping API is running!"
 
+@app.route('/api/health')
+def api_health():
+    return jsonify({"status": "ok", "service": "kitwe-green-spaces-api"})
+
 @app.route('/test-db')
 def test_db():
     """Test endpoint to verify database connection."""
@@ -283,6 +332,8 @@ def create_table():
         conn = get_db_connection()
         cur = conn.cursor()
         
+        cur.execute("CREATE EXTENSION IF NOT EXISTS postgis;")
+        
         # SQL to create a spatial table
         create_table_sql = """
         CREATE TABLE IF NOT EXISTS green_spaces (
@@ -292,10 +343,14 @@ def create_table():
             area_sq_m FLOAT,
             ward VARCHAR(100),
             image_url TEXT,
+            city VARCHAR(100) DEFAULT 'Kitwe',
+            ndvi_value FLOAT DEFAULT 0.45,
             geom GEOMETRY(Point, 4326)  -- Spatial column for coordinates
         );
         """
         cur.execute(create_table_sql)
+        cur.execute("ALTER TABLE green_spaces ADD COLUMN IF NOT EXISTS city VARCHAR(100) DEFAULT 'Kitwe';")
+        cur.execute("ALTER TABLE green_spaces ADD COLUMN IF NOT EXISTS ndvi_value FLOAT DEFAULT 0.45;")
         conn.commit()
         cur.close()
         conn.close()
@@ -325,13 +380,9 @@ def get_green_spaces():
                                 'type', type,
                                 'area_sq_m', area_sq_m,
                                 'ward', ward,
-<<<<<<< HEAD
                                 'image_url', image_url,
                                 'city', COALESCE(city, 'Kitwe'),
                                 'ndvi_value', COALESCE(ndvi_value, 0.45)
-=======
-                                'image_url', image_url
->>>>>>> d49c6aa (Update: sync latest frontend and backend changes)
                             )
                         )
                     )
@@ -485,6 +536,8 @@ def create_feedback_table():
         conn = get_db_connection()
         cur = conn.cursor()
         
+        cur.execute("CREATE EXTENSION IF NOT EXISTS postgis;")
+        
         create_table_sql = """
         CREATE TABLE IF NOT EXISTS public_feedback (
             id SERIAL PRIMARY KEY,
@@ -512,6 +565,8 @@ def create_environmental_table():
     try:
         conn = get_db_connection()
         cur = conn.cursor()
+        
+        cur.execute("CREATE EXTENSION IF NOT EXISTS postgis;")
         
         create_table_sql = """
         CREATE TABLE IF NOT EXISTS environmental_data (
@@ -592,13 +647,8 @@ def simple_dashboard_stats():
         area = cur.fetchone()['area']
         
         # Get breakdown by type
-<<<<<<< HEAD
         cur.execute(f"""
             SELECT type, COUNT(*) as count, COALESCE(SUM(area_sq_m), 0) as total_area
-=======
-        cur.execute("""
-            SELECT type, COUNT(*) as count 
->>>>>>> d49c6aa (Update: sync latest frontend and backend changes)
             FROM green_spaces 
             {filter_sql}
             GROUP BY type
@@ -607,7 +657,6 @@ def simple_dashboard_stats():
         
         # Get feedback count
         try:
-<<<<<<< HEAD
             if city.lower() == 'all':
                 cur.execute("SELECT COUNT(*) as total FROM public_feedback")
             else:
@@ -617,23 +666,16 @@ def simple_dashboard_stats():
                     JOIN green_spaces gs ON f.green_space_id = gs.id
                     WHERE gs.city = %s
                 """, params)
-=======
-            cur.execute("SELECT COUNT(*) as total FROM public_feedback")
->>>>>>> d49c6aa (Update: sync latest frontend and backend changes)
             feedback_count = cur.fetchone()['total']
         except:
             feedback_count = 0
         
         # Get environmental data count
         try:
-<<<<<<< HEAD
             if city.lower() == 'all':
                 cur.execute("SELECT COUNT(*) as total FROM environmental_data")
             else:
                 cur.execute("SELECT COUNT(*) as total FROM environmental_data WHERE city = %s", params)
-=======
-            cur.execute("SELECT COUNT(*) as total FROM environmental_data")
->>>>>>> d49c6aa (Update: sync latest frontend and backend changes)
             environmental_count = cur.fetchone()['total']
         except:
             environmental_count = 0
@@ -642,10 +684,7 @@ def simple_dashboard_stats():
         conn.close()
         
         return jsonify({
-<<<<<<< HEAD
             "city": city,
-=======
->>>>>>> d49c6aa (Update: sync latest frontend and backend changes)
             "total_spaces": total,
             "total_green_spaces": total,
             "total_area_m2": area,
@@ -1016,7 +1055,6 @@ def get_environmental_data():
             if count == 0:
                 now = datetime.now()
                 samples = [
-<<<<<<< HEAD
                     # Kitwe (6)
                     ("Kitwe City Centre", "Moderate", 28.5, 55.0, now - timedelta(hours=1), "City centre active monitoring", "Kitwe"),
                     ("Mindolo Sanctuary", "Good", 23.4, 68.0, now - timedelta(hours=4), "Protected woodland reserve", "Kitwe"),
@@ -1053,32 +1091,6 @@ def get_environmental_data():
                     FROM environmental_data
                     ORDER BY recorded_at DESC
                 """)
-=======
-                    ("Kitwe City Centre", "Moderate", 28.5, 55.0, now - timedelta(hours=1), "City centre active monitoring"),
-                    ("Mindolo Sanctuary", "Good", 23.4, 68.0, now - timedelta(hours=4), "Protected woodland reserve"),
-                    ("Nkana Industrial Area", "Unhealthy", 32.1, 40.0, now - timedelta(hours=12), "Industrial zone near smelting plant"),
-                    ("Riverside Parklands", "Good", 25.6, 60.0, now - timedelta(days=1), "Residential riverside green belt"),
-                    ("Wusakile Mine Zone", "Poor", 29.8, 46.0, now - timedelta(days=1, hours=6), "Mine tailings monitoring station"),
-                    ("Chimwemwe Residential", "Good", 26.2, 58.0, now - timedelta(days=2), "Suburban green space zone"),
-                    ("Mwekera Forest Reserve", "Good", 21.8, 75.0, now - timedelta(days=2, hours=12), "Dense Miombo woodland canopy"),
-                    ("Kitwe Central Park", "Good", 24.8, 64.0, now - timedelta(days=3), "Active public urban park"),
-                    ("Community Garden Chimwemwe", "Good", 27.0, 52.0, now - timedelta(days=4), "Locally managed community garden"),
-                    ("Chambishi Road Checkpoint", "Moderate", 30.1, 48.0, now - timedelta(days=5), "Transit corridor background monitor")
-                ]
-                for loc, aq, temp, hum, dt, notes in samples:
-                    cur.execute("""
-                        INSERT INTO environmental_data (location, air_quality, temperature, humidity, recorded_at, notes)
-                        VALUES (%s, %s, %s, %s, %s, %s)
-                    """, (loc, aq, temp, hum, dt, notes))
-                conn.commit()
-            
-            # Fetch all records
-            cur.execute("""
-                SELECT id, location, air_quality, temperature, humidity, noise_level, recorded_at, notes
-                FROM environmental_data
-                ORDER BY recorded_at DESC
-            """)
->>>>>>> d49c6aa (Update: sync latest frontend and backend changes)
             records = cur.fetchall()
             cur.close()
             conn.close()
@@ -1491,13 +1503,9 @@ def export_geojson():
                                 'name', name,
                                 'type', type,
                                 'area_sq_m', area_sq_m,
-<<<<<<< HEAD
                                 'ward', ward,
                                 'city', city,
                                 'ndvi_value', ndvi_value
-=======
-                                'ward', ward
->>>>>>> d49c6aa (Update: sync latest frontend and backend changes)
                             )
                         )
                     )
@@ -1903,6 +1911,7 @@ def generate_report():
         return jsonify({"status": "error", "message": str(e)}), 500
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    debug_mode = os.environ.get('FLASK_ENV', 'production') != 'production'
+    app.run(debug=debug_mode, host='0.0.0.0', port=int(os.environ.get('PORT', 5000)))
 
 

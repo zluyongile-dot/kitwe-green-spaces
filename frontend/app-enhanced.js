@@ -2,9 +2,18 @@
 // PHASE 2: EVENTS SYSTEM
 // ========================================
 
+function getApiBase() {
+    if (window.APP_CONFIG && typeof window.APP_CONFIG.API_BASE_URL === 'string') {
+        return window.APP_CONFIG.API_BASE_URL;
+    }
+    return (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+        ? 'http://127.0.0.1:5000'
+        : '';
+}
+
 async function loadEvents() {
     try {
-        const response = await fetch('http://localhost:5000/api/events');
+        const response = await fetch(`${getApiBase()}/api/events`);
         const data = await response.json();
         
         if (data.status === 'success') {
@@ -103,7 +112,7 @@ async function submitRSVP(e) {
     const phone = document.getElementById('rsvpPhone').value;
     
     try {
-        const response = await fetch(`http://localhost:5000/api/events/${eventId}/rsvp`, {
+        const response = await fetch(`${getApiBase()}/api/events/${eventId}/rsvp`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name, email, phone })
@@ -134,7 +143,7 @@ let coverageChart = null;
 async function loadAnalytics() {
     try {
         // Load summary metrics
-        const summaryResponse = await fetch('http://localhost:5000/api/analytics/summary');
+        const summaryResponse = await fetch(`${getApiBase()}/api/analytics/summary`);
         const summaryData = await summaryResponse.json();
         
         if (summaryData.status === 'success') {
@@ -142,7 +151,7 @@ async function loadAnalytics() {
         }
         
         // Load trends data
-        const trendsResponse = await fetch('http://localhost:5000/api/analytics/trends');
+        const trendsResponse = await fetch(`${getApiBase()}/api/analytics/trends`);
         const trendsData = await trendsResponse.json();
         
         if (trendsData.status === 'success') {
@@ -150,7 +159,7 @@ async function loadAnalytics() {
         }
         
         // Load coverage data
-        const coverageResponse = await fetch('http://localhost:5000/api/analytics/coverage');
+        const coverageResponse = await fetch(`${getApiBase()}/api/analytics/coverage`);
         const coverageData = await coverageResponse.json();
         
         if (coverageData.status === 'success') {
@@ -307,7 +316,7 @@ function displayCoverageChart(coverage) {
 
 async function exportGeoJSON() {
     try {
-        const response = await fetch('http://localhost:5000/api/export/geojson');
+        const response = await fetch(`${getApiBase()}/api/export/geojson`);
         const data = await response.json();
         
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -327,7 +336,7 @@ async function exportGeoJSON() {
 
 async function generateGapReport() {
     try {
-        const response = await fetch('http://localhost:5000/api/reports/gap-analysis');
+        const response = await fetch(`${getApiBase()}/api/reports/gap-analysis`);
         const data = await response.json();
         
         if (data.status === 'success') {
@@ -368,7 +377,7 @@ async function generateGapReport() {
 
 async function showHeatIslandData() {
     try {
-        const response = await fetch('http://localhost:5000/api/heat-island/zones');
+        const response = await fetch(`${getApiBase()}/api/heat-island/zones`);
         const data = await response.json();
         
         if (data.status === 'success') {
@@ -388,7 +397,7 @@ async function showHeatIslandData() {
 
 async function showTimeline() {
     try {
-        const response = await fetch('http://localhost:5000/api/timeline');
+        const response = await fetch(`${getApiBase()}/api/timeline`);
         const data = await response.json();
         
         if (data.status === 'success') {

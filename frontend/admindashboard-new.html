@@ -297,7 +297,8 @@
         // Load feedback from database
         async function loadFeedback() {
             try {
-                const response = await fetch('http://localhost:5000/api/feedback');
+                const apiBase = window.APP_CONFIG ? window.APP_CONFIG.API_BASE_URL : ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:5000' : '');
+                const response = await fetch(`${apiBase}/api/feedback`);
                 const data = await response.json();
                 
                 if (data.status === 'success') {
@@ -400,7 +401,8 @@
         // Update feedback status
         async function updateStatus(feedbackId, newStatus) {
             try {
-                const response = await fetch(`http://localhost:5000/api/feedback/${feedbackId}/status`, {
+                const apiBase = window.APP_CONFIG ? window.APP_CONFIG.API_BASE_URL : ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:5000' : '');
+                const response = await fetch(`${apiBase}/api/feedback/${feedbackId}/status`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ status: newStatus })
@@ -427,7 +429,8 @@
             }
             
             try {
-                const response = await fetch(`http://localhost:5000/api/feedback/${feedbackId}`, {
+                const apiBase = window.APP_CONFIG ? window.APP_CONFIG.API_BASE_URL : ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:5000' : '');
+                const response = await fetch(`${apiBase}/api/feedback/${feedbackId}`, {
                     method: 'DELETE'
                 });
                 

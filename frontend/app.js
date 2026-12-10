@@ -86,7 +86,8 @@ async function loadGreenSpaces() {
     try {
         // Add cache-busting parameter to ensure fresh data
         const timestamp = new Date().getTime();
-        const response = await fetch(`http://127.0.0.1:5000/api/green-spaces?t=${timestamp}`, {
+        const apiBase = window.APP_CONFIG ? window.APP_CONFIG.API_BASE_URL : ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:5000' : '');
+        const response = await fetch(`${apiBase}/api/green-spaces?t=${timestamp}`, {
             cache: 'no-cache',
             headers: {
                 'Cache-Control': 'no-cache',

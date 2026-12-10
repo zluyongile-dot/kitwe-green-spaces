@@ -1135,7 +1135,8 @@
         
         async function loadGreenSpaces() {
             try {
-                const response = await fetch('http://localhost:5000/api/green-spaces');
+                const apiBase = window.APP_CONFIG ? window.APP_CONFIG.API_BASE_URL : ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:5000' : '');
+                const response = await fetch(`${apiBase}/api/green-spaces`);
                 const data = await response.json();
                 
                 if (data.features) {

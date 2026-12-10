@@ -1,28 +1,29 @@
 // Configuration for different environments
+const isLocalHost = window.location.hostname === 'localhost' ||
+                    window.location.hostname === '127.0.0.1' ||
+                    window.location.hostname === '' ||
+                    window.location.port === '8000'; // Local HTTP server
+
+const isGitHubPages = window.location.hostname.endsWith('.github.io');
+
 const CONFIG = {
     // Local development
     local: {
         API_BASE_URL: 'http://127.0.0.1:5000'
     },
-    
-    // Production deployment
+
+    // Production deployment (same-origin on Vercel, or Vercel API URL on GitHub Pages)
     production: {
-        API_BASE_URL: 'https://kitwe-green-spaces-fze8.vercel.app', // Vercel deployment
+        API_BASE_URL: isGitHubPages ? 'https://kitwe-green-spaces-fze8.vercel.app' : '',
         USE_FALLBACK: true // Use fallback data when backend is not available
     }
 };
 
-// Auto-detect environment
-const isLocal = window.location.hostname === 'localhost' || 
-                window.location.hostname === '127.0.0.1' ||
-                window.location.hostname === '' ||
-                window.location.port === '8000'; // Local HTTP server
-
 // Export the appropriate config
-window.APP_CONFIG = isLocal ? CONFIG.local : CONFIG.production;
+window.APP_CONFIG = isLocalHost ? CONFIG.local : CONFIG.production;
 
-console.log('🔧 Environment:', isLocal ? 'Local Development' : 'Production (Vercel)');
-console.log('🌐 API Base URL:', window.APP_CONFIG.API_BASE_URL);
+console.log('🔧 Environment:', isLocalHost ? 'Local Development' : 'Production');
+console.log('🌐 API Base URL:', window.APP_CONFIG.API_BASE_URL || window.location.origin);
 console.log('📍 Current hostname:', window.location.hostname);
 
 // Fallback data loader function
