@@ -6,612 +6,412 @@
 <title>Zambia Green Spaces — National GIS Platform</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
-<link rel="stylesheet" href="dark-mode.css">
 <style>
-/* ── Page-specific overrides ──────────────────────────────────── */
-html, body { min-height: 100vh; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: var(--font-body); background: var(--bg-base); color: var(--text); min-height: 100vh; }
 
-/* ── Top bar ──────────────────────────────────────────────────── */
-.top-bar {
-    position: fixed; top: 0; left: 0; right: 0;
-    height: 56px; z-index: 900;
-    background: rgba(9,14,29,0.96);
-    backdrop-filter: blur(16px) saturate(160%);
+/* ── NAV ── */
+.nav {
+    position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 100;
+    background: rgba(9,14,29,0.95); backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0 24px;
-    gap: 16px;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 32px;
 }
-.top-bar-brand {
-    display: flex; align-items: center; gap: 10px;
-    text-decoration: none; flex-shrink: 0;
-}
-.top-bar-brand .icon {
+.nav-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.nav-brand .ico {
     width: 30px; height: 30px; border-radius: 7px;
     background: var(--green-dim); border: 1px solid var(--border-green);
     display: flex; align-items: center; justify-content: center;
-    color: var(--green-light); font-size: .85rem;
+    color: var(--green-light); font-size: .8rem;
 }
-.top-bar-brand .name {
-    font-family: var(--font-display); font-weight: 700; font-size: .9rem;
-    color: var(--text);
+.nav-brand span { font-family: var(--font-display); font-weight: 700; font-size: .88rem; color: var(--text); }
+.nav-links { display: flex; align-items: center; gap: 2px; }
+.nav-links a {
+    color: var(--text-muted); text-decoration: none; font-size: .77rem; font-weight: 500;
+    padding: 5px 11px; border-radius: 6px; transition: all .15s;
 }
-.top-bar-brand .sub {
-    font-size: .65rem; color: var(--text-faint);
-    display: block; margin-top: -2px; letter-spacing: .3px;
-}
-.top-bar-nav {
-    display: flex; align-items: center; gap: 2px; flex: 1;
-    justify-content: center;
-}
-.top-bar-nav a {
-    color: var(--text-muted); text-decoration: none;
-    font-size: .78rem; font-weight: 500;
-    padding: 5px 12px; border-radius: 6px;
-    transition: all .15s;
-    white-space: nowrap;
-}
-.top-bar-nav a:hover { color: var(--text); background: var(--bg-hover); }
-.top-bar-nav a.active { color: var(--green-light); background: var(--green-dim); }
-.top-bar-actions {
-    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
-}
-.top-bar-actions a {
+.nav-links a:hover { color: var(--text); background: var(--bg-hover); }
+.nav-links a.active { color: var(--green-light); background: var(--green-dim); }
+.nav-cta {
     display: inline-flex; align-items: center; gap: 7px;
-    font-size: .78rem; font-weight: 600; padding: 6px 14px;
-    border-radius: 6px; text-decoration: none; transition: all .15s;
+    background: var(--green); color: #090e1d; font-size: .78rem; font-weight: 700;
+    padding: 7px 16px; border-radius: 7px; text-decoration: none; transition: background .15s;
 }
-.top-bar-actions .btn-map {
-    background: var(--green); color: #090e1d;
-}
-.top-bar-actions .btn-map:hover { background: var(--green-light); }
-.top-bar-actions .btn-ghost {
-    color: var(--text-muted); border: 1px solid var(--border);
-}
-.top-bar-actions .btn-ghost:hover { color: var(--text); border-color: var(--border-hover); }
+.nav-cta:hover { background: var(--green-light); }
+@media (max-width: 768px) { .nav-links { display: none; } }
 
-/* ── Hero ─────────────────────────────────────────────────────── */
+/* ── HERO ── */
 .hero {
-    min-height: 100vh;
-    padding-top: 56px;
-    display: grid;
-    grid-template-rows: 1fr auto;
+    min-height: 100vh; padding-top: 56px;
+    display: grid; grid-template-columns: 1fr 1fr;
     position: relative;
-    overflow: hidden;
-}
-.hero-bg {
-    position: absolute; inset: 0;
-    background:
-        radial-gradient(ellipse 60% 40% at 20% 50%, rgba(27,94,32,0.14) 0%, transparent 60%),
-        radial-gradient(ellipse 50% 60% at 80% 20%, rgba(6,182,212,0.07) 0%, transparent 55%),
-        var(--bg-base);
-    pointer-events: none;
-}
-.hero-grid {
-    position: relative;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0;
-    min-height: calc(100vh - 56px);
 }
 .hero-left {
-    padding: 80px 60px 80px 48px;
+    padding: 80px 56px 80px 48px;
     display: flex; flex-direction: column; justify-content: center;
+    background: var(--bg-base);
+    position: relative; z-index: 1;
 }
-.platform-badge {
-    display: inline-flex; align-items: center; gap: 8px;
-    background: var(--green-dim); border: 1px solid var(--border-green);
-    border-radius: 999px; padding: 5px 14px;
-    font-size: .7rem; font-weight: 600; color: var(--green-light);
-    letter-spacing: .4px; text-transform: uppercase;
-    margin-bottom: 28px; width: fit-content;
-}
-.platform-badge .dot {
-    width: 6px; height: 6px; border-radius: 50%;
-    background: var(--green-light);
-    box-shadow: 0 0 6px var(--green-light);
-    animation: pulse 2s infinite;
-}
-@keyframes pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: .6; transform: scale(.85); }
-}
-.hero-title {
-    font-family: var(--font-display);
-    font-size: clamp(2.2rem, 4vw, 3.4rem);
-    font-weight: 800; line-height: 1.1;
-    color: var(--text); margin-bottom: 20px;
-    letter-spacing: -.03em;
-}
-.hero-title .accent { color: var(--green-light); }
-.hero-desc {
-    font-size: 1rem; color: var(--text-muted);
-    line-height: 1.75; max-width: 460px; margin-bottom: 36px;
-}
-.hero-actions {
-    display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 56px;
-}
-.hero-actions a {
-    display: inline-flex; align-items: center; gap: 8px;
-    font-size: .88rem; font-weight: 600; padding: 11px 22px;
-    border-radius: 8px; text-decoration: none; transition: all .2s;
-}
-.ha-primary { background: var(--green); color: #090e1d; }
-.ha-primary:hover { background: var(--green-light); transform: translateY(-1px); box-shadow: 0 8px 20px var(--green-glow); }
-.ha-secondary { background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border-hover); }
-.ha-secondary:hover { border-color: var(--green); color: var(--green-light); }
-.ha-ghost { color: var(--text-muted); border: 1px solid var(--border); border-radius: 8px; }
-.ha-ghost:hover { color: var(--text); border-color: var(--border-hover); }
-.hero-kpis {
-    display: grid; grid-template-columns: repeat(4, 1fr);
-    gap: 1px; background: var(--border);
-    border: 1px solid var(--border); border-radius: 10px;
-    overflow: hidden;
-}
-.kpi {
-    padding: 16px 18px; background: var(--bg-surface);
-    text-align: center;
-}
-.kpi .val {
-    font-family: var(--font-display); font-size: 1.5rem;
-    font-weight: 800; color: var(--green-light);
-}
-.kpi .lbl {
-    font-size: .65rem; color: var(--text-faint);
-    text-transform: uppercase; letter-spacing: .5px; margin-top: 2px;
-}
-
-/* ── Hero right — map preview ─────────────────────────────────── */
-.hero-right {
-    position: relative; overflow: hidden;
-    background: var(--bg-surface);
-    border-left: 1px solid var(--border);
-}
-.hero-right iframe {
-    width: 100%; height: 100%; border: none; opacity: .85;
-    pointer-events: none;
-}
-.map-launch-btn {
-    position: absolute; bottom: 24px; right: 24px;
-    display: inline-flex; align-items: center; gap: 8px;
-    background: var(--green); color: #090e1d;
-    font-size: .82rem; font-weight: 700;
-    padding: 10px 18px; border-radius: 8px;
-    text-decoration: none; transition: all .2s;
-    box-shadow: 0 4px 16px rgba(27,94,32,0.5);
-}
-.map-launch-btn:hover { background: var(--green-light); transform: translateY(-1px); }
-.map-status {
-    position: absolute; top: 16px; left: 16px;
-    display: flex; align-items: center; gap: 8px;
-    background: rgba(9,14,29,0.85); border: 1px solid var(--border-green);
-    border-radius: 999px; padding: 5px 12px;
-    font-size: .7rem; color: var(--green-light); font-weight: 600;
-}
-.map-status .dot {
-    width: 7px; height: 7px; border-radius: 50%;
-    background: var(--green-light); animation: pulse 2s infinite;
-}
-
-/* ── Coverage section ─────────────────────────────────────────── */
-.section-coverage {
-    padding: 72px 0;
-    border-top: 1px solid var(--border);
-}
-.coverage-grid {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 60px;
-    align-items: start;
-}
-.province-list {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-    margin-top: 24px;
-}
-.province-item {
-    display: flex; align-items: center; gap: 10px;
-    padding: 10px 14px; border-radius: 8px;
-    border: 1px solid var(--border); background: var(--bg-surface);
-    font-size: .8rem; color: var(--text-muted);
-    transition: all .15s;
-}
-.province-item:hover { border-color: var(--border-hover); color: var(--text); }
-.province-item.live { border-color: var(--border-green); color: var(--text); }
-.province-item .pi-icon { font-size: 1rem; width: 20px; text-align: center; }
-.province-item .pi-name { font-weight: 500; flex: 1; }
-.province-item .pi-badge {
-    font-size: .6rem; font-weight: 700; padding: 2px 7px;
-    border-radius: 999px; text-transform: uppercase;
-}
-.pi-badge.live { background: var(--green-dim); color: var(--green-light); border: 1px solid var(--border-green); }
-.pi-badge.soon { background: rgba(245,158,11,.1); color: var(--amber); border: 1px solid rgba(245,158,11,.3); }
-
-/* ── Features section ─────────────────────────────────────────── */
-.section-features {
-    padding: 72px 0;
-    border-top: 1px solid var(--border);
-}
-.features-grid {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
-    margin-top: 40px;
-}
-.feature-card {
-    padding: 24px; border-radius: 10px;
-    background: var(--bg-surface); border: 1px solid var(--border);
-    transition: all .2s;
-}
-.feature-card:hover { border-color: var(--border-hover); transform: translateY(-3px); box-shadow: var(--shadow-md); }
-.feature-card .fc-icon {
-    width: 40px; height: 40px; border-radius: 9px; margin-bottom: 16px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: .95rem;
-}
-.feature-card h3 { font-size: .92rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
-.feature-card p { font-size: .8rem; color: var(--text-muted); line-height: 1.6; }
-
-/* ── CTA section ──────────────────────────────────────────────── */
-.section-cta {
-    padding: 72px 0;
-    border-top: 1px solid var(--border);
-}
-.cta-box {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-green);
-    border-radius: 16px; padding: 56px 48px;
-    text-align: center;
-    position: relative; overflow: hidden;
-}
-.cta-box::before {
+.hero-left::before {
     content: '';
     position: absolute; inset: 0;
-    background: radial-gradient(ellipse 60% 60% at 50% 0%, rgba(27,94,32,0.1), transparent);
+    background: radial-gradient(ellipse 80% 60% at 0% 50%, rgba(27,94,32,0.1), transparent);
     pointer-events: none;
 }
-.cta-box .kgs-h2 { margin-bottom: 14px; position: relative; }
-.cta-box p { color: var(--text-muted); font-size: .95rem; margin-bottom: 32px; position: relative; }
-.cta-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; position: relative; }
+.badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--green-dim); border: 1px solid var(--border-green);
+    border-radius: 999px; padding: 4px 13px;
+    font-size: .68rem; font-weight: 600; color: var(--green-light);
+    letter-spacing: .5px; text-transform: uppercase; margin-bottom: 24px; width: fit-content;
+}
+.badge .dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--green-light); animation: blink 2s infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
+h1 {
+    font-family: var(--font-display); font-size: clamp(2rem, 3.5vw, 3.2rem);
+    font-weight: 800; line-height: 1.1; color: var(--text);
+    letter-spacing: -.03em; margin-bottom: 18px;
+}
+h1 .green { color: var(--green-light); }
+.desc {
+    font-size: .95rem; color: var(--text-muted); line-height: 1.75;
+    max-width: 420px; margin-bottom: 32px;
+}
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 48px; }
+.actions a {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: .84rem; font-weight: 600; padding: 10px 20px;
+    border-radius: 8px; text-decoration: none; transition: all .18s;
+}
+.a-primary { background: var(--green); color: #090e1d; }
+.a-primary:hover { background: var(--green-light); transform: translateY(-1px); }
+.a-outline { background: transparent; color: var(--text-muted); border: 1px solid var(--border-hover); }
+.a-outline:hover { color: var(--text); border-color: var(--green); }
+.stats {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+    background: var(--border);
+    gap: 1px;
+}
+.stat { padding: 14px 10px; background: var(--bg-surface); text-align: center; }
+.stat .n { font-family: var(--font-display); font-size: 1.4rem; font-weight: 800; color: var(--green-light); }
+.stat .l { font-size: .62rem; color: var(--text-faint); text-transform: uppercase; letter-spacing: .5px; margin-top: 2px; }
 
-/* ── Footer ───────────────────────────────────────────────────── */
-.site-footer {
-    border-top: 1px solid var(--border);
-    padding: 48px 0 32px;
+/* ── HERO IMAGE ── */
+.hero-img {
+    position: relative; overflow: hidden;
+    border-left: 1px solid var(--border);
 }
+.hero-img img {
+    width: 100%; height: 100%; object-fit: cover;
+    display: block; opacity: .9;
+}
+.hero-img .overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to right, rgba(9,14,29,0.3) 0%, transparent 40%),
+                linear-gradient(to top, rgba(9,14,29,0.6) 0%, transparent 40%);
+}
+.hero-img .caption {
+    position: absolute; bottom: 20px; left: 20px;
+    background: rgba(9,14,29,0.75); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 14px;
+    font-size: .72rem; color: var(--text-muted);
+    display: flex; align-items: center; gap: 7px;
+}
+.hero-img .caption i { color: var(--green-light); }
+
+@media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; }
+    .hero-img { min-height: 280px; border-left: none; border-top: 1px solid var(--border); }
+    .hero-left { padding: 56px 24px 40px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ── SECTIONS ── */
+.section { padding: 72px 0; border-top: 1px solid var(--border); }
+.container { max-width: 1100px; margin: 0 auto; padding: 0 32px; }
+.sec-label { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--green); margin-bottom: 10px; }
+.sec-title { font-family: var(--font-display); font-size: clamp(1.4rem, 2.5vw, 1.9rem); font-weight: 700; color: var(--text); margin-bottom: 10px; }
+.sec-sub { font-size: .88rem; color: var(--text-muted); line-height: 1.7; max-width: 480px; }
+
+/* ── PROVINCES ── */
+.provinces { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 32px; }
+.prov {
+    padding: 12px 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg-surface);
+    text-align: center; font-size: .75rem; color: var(--text-muted);
+    transition: all .15s;
+}
+.prov:hover { border-color: var(--border-hover); color: var(--text); }
+.prov.live { border-color: var(--border-green); }
+.prov .pi { font-size: 1.2rem; display: block; margin-bottom: 5px; }
+.prov .pn { font-weight: 600; display: block; margin-bottom: 4px; }
+.prov .pb {
+    font-size: .58rem; font-weight: 700; padding: 2px 6px;
+    border-radius: 999px; text-transform: uppercase; display: inline-block;
+}
+.pb-live { background: var(--green-dim); color: var(--green-light); border: 1px solid var(--border-green); }
+.pb-soon { background: rgba(245,158,11,.1); color: var(--amber); border: 1px solid rgba(245,158,11,.3); }
+@media (max-width: 768px) { .provinces { grid-template-columns: repeat(2, 1fr); } }
+
+/* ── FEATURES ── */
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 32px; }
+.feat {
+    padding: 22px; border-radius: 10px;
+    background: var(--bg-surface); border: 1px solid var(--border);
+    transition: all .18s;
+}
+.feat:hover { border-color: var(--border-hover); transform: translateY(-2px); }
+.feat .fi {
+    width: 38px; height: 38px; border-radius: 9px; margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: center; font-size: .9rem;
+}
+.feat h3 { font-size: .88rem; font-weight: 700; color: var(--text); margin-bottom: 7px; }
+.feat p { font-size: .78rem; color: var(--text-muted); line-height: 1.6; }
+@media (max-width: 768px) { .features { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 500px) { .features { grid-template-columns: 1fr; } }
+
+/* ── CTA ── */
+.cta-wrap {
+    background: var(--bg-surface); border: 1px solid var(--border-green);
+    border-radius: 14px; padding: 48px 40px; text-align: center;
+    position: relative; overflow: hidden;
+}
+.cta-wrap::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 50% 70% at 50% 0%, rgba(27,94,32,0.08), transparent);
+    pointer-events: none;
+}
+.cta-wrap h2 { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; color: var(--text); margin-bottom: 10px; position: relative; }
+.cta-wrap p { font-size: .88rem; color: var(--text-muted); margin-bottom: 28px; position: relative; }
+.cta-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; position: relative; }
+.cta-actions a {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: .84rem; font-weight: 600; padding: 10px 20px;
+    border-radius: 8px; text-decoration: none; transition: all .18s;
+}
+@media (max-width: 600px) { .cta-wrap { padding: 36px 20px; } }
+
+/* ── FOOTER ── */
+.footer { border-top: 1px solid var(--border); padding: 48px 0 28px; }
 .footer-grid {
-    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px;
-    margin-bottom: 40px;
+    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 36px; margin-bottom: 32px;
 }
-.footer-brand .name {
-    font-family: var(--font-display); font-weight: 700;
-    color: var(--text); font-size: .95rem; margin-bottom: 10px;
+.fb-name {
+    font-family: var(--font-display); font-weight: 700; font-size: .9rem;
+    color: var(--text); margin-bottom: 10px;
     display: flex; align-items: center; gap: 8px;
 }
-.footer-brand .name .icon {
-    width: 26px; height: 26px; border-radius: 6px;
+.fb-name .ico {
+    width: 24px; height: 24px; border-radius: 6px;
     background: var(--green-dim); border: 1px solid var(--border-green);
     display: flex; align-items: center; justify-content: center;
-    color: var(--green-light); font-size: .75rem;
+    color: var(--green-light); font-size: .7rem;
 }
-.footer-brand p { font-size: .8rem; color: var(--text-faint); line-height: 1.65; }
-.footer-col h4 {
-    font-size: .65rem; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 1px; color: var(--text-faint); margin-bottom: 14px;
+.fb-desc { font-size: .78rem; color: var(--text-faint); line-height: 1.65; }
+.fc h4 {
+    font-size: .63rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1px; color: var(--text-faint); margin-bottom: 12px;
 }
-.footer-col a {
-    display: block; font-size: .8rem; color: var(--text-muted);
-    text-decoration: none; padding: 4px 0; transition: color .15s;
-}
-.footer-col a:hover { color: var(--green-light); }
-.footer-bottom {
-    padding-top: 24px; border-top: 1px solid var(--border);
+.fc a { display: block; font-size: .78rem; color: var(--text-muted); text-decoration: none; padding: 3px 0; transition: color .15s; }
+.fc a:hover { color: var(--green-light); }
+.footer-bot {
+    padding-top: 20px; border-top: 1px solid var(--border);
     display: flex; justify-content: space-between; align-items: center;
-    flex-wrap: wrap; gap: 10px;
-    font-size: .72rem; color: var(--text-faint);
+    flex-wrap: wrap; gap: 10px; font-size: .7rem; color: var(--text-faint);
 }
-.footer-bottom a { color: var(--green); text-decoration: none; }
-.footer-bottom a:hover { text-decoration: underline; }
-
-/* ── Responsive ───────────────────────────────────────────────── */
-@media (max-width: 1024px) {
-    .hero-grid { grid-template-columns: 1fr; }
-    .hero-right { min-height: 320px; border-left: none; border-top: 1px solid var(--border); }
-    .hero-left { padding: 60px 24px 40px; }
-    .hero-kpis { grid-template-columns: repeat(2, 1fr); }
-    .coverage-grid { grid-template-columns: 1fr; gap: 32px; }
-    .features-grid { grid-template-columns: 1fr 1fr; }
-    .footer-grid { grid-template-columns: 1fr 1fr; }
-}
-@media (max-width: 768px) {
-    .top-bar-nav { display: none; }
-    .features-grid { grid-template-columns: 1fr; }
-    .province-list { grid-template-columns: 1fr; }
-    .hero-kpis { grid-template-columns: repeat(2, 1fr); }
-    .cta-box { padding: 40px 24px; }
-    .footer-grid { grid-template-columns: 1fr; gap: 28px; }
-}
+.footer-bot a { color: var(--green); text-decoration: none; }
+.status-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green-light); margin-right: 5px; }
+@media (max-width: 768px) { .footer-grid { grid-template-columns: 1fr 1fr; gap: 24px; } }
+@media (max-width: 480px) { .footer-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 
-<!-- ── Top navigation bar ─────────────────────────────────────── -->
-<header class="top-bar">
-    <a href="home.html" class="top-bar-brand">
-        <div class="icon"><i class="fas fa-leaf"></i></div>
-        <div>
-            <span class="name">Zambia Green Spaces</span>
-            <span class="sub">National GIS Platform</span>
-        </div>
+<!-- NAV -->
+<nav class="nav">
+    <a href="home.html" class="nav-brand">
+        <div class="ico"><i class="fas fa-leaf"></i></div>
+        <span>Zambia Green Spaces</span>
     </a>
-
-    <nav class="top-bar-nav">
+    <div class="nav-links">
         <a href="home.html" class="active">Home</a>
         <a href="index.html">Map</a>
         <a href="simpledashboard.html">Analytics</a>
-        <a href="environmental-monitoring.html">Environment</a>
+        <a href="environmental-monitoring.html">Monitor</a>
         <a href="events.html">Events</a>
         <a href="about-green-spaces.html">About</a>
-    </nav>
-
-    <div class="top-bar-actions">
-        <a href="feedback.html" class="btn-ghost"><i class="fas fa-flag"></i> Report</a>
-        <a href="index.html" class="btn-map"><i class="fas fa-map"></i> Open Map</a>
     </div>
-</header>
+    <a href="index.html" class="nav-cta"><i class="fas fa-map"></i> Open Map</a>
+</nav>
 
-<!-- ── Hero ───────────────────────────────────────────────────── -->
+<!-- HERO -->
 <section class="hero">
-    <div class="hero-bg"></div>
-    <div class="hero-grid">
-
-        <!-- Left: headline + KPIs -->
-        <div class="hero-left kgs-fade-up">
-            <div class="platform-badge">
-                <span class="dot"></span>
-                National Coverage · Zambia
-            </div>
-
-            <h1 class="hero-title">
-                Zambia's <span class="accent">Green Spaces</span><br>
-                Intelligence Platform
-            </h1>
-
-            <p class="hero-desc">
-                A national geospatial database of parks, forests, wetlands, national parks
-                and natural areas across all ten provinces. Built for conservation,
-                urban planning, and environmental research.
-            </p>
-
-            <div class="hero-actions">
-                <a href="index.html" class="ha-primary">
-                    <i class="fas fa-map"></i> Launch Map
-                </a>
-                <a href="simpledashboard.html" class="ha-secondary">
-                    <i class="fas fa-chart-bar"></i> Analytics
-                </a>
-                <a href="about-green-spaces.html" class="ha-ghost">
-                    <i class="fas fa-info-circle"></i> About
-                </a>
-            </div>
-
-            <div class="hero-kpis">
-                <div class="kpi">
-                    <div class="val" id="kpiSpaces">6,499</div>
-                    <div class="lbl">Green Spaces</div>
-                </div>
-                <div class="kpi">
-                    <div class="val">10</div>
-                    <div class="lbl">Provinces</div>
-                </div>
-                <div class="kpi">
-                    <div class="val">OSM</div>
-                    <div class="lbl">Data Source</div>
-                </div>
-                <div class="kpi">
-                    <div class="val">Free</div>
-                    <div class="lbl">Open Access</div>
-                </div>
-            </div>
+    <div class="hero-left">
+        <div class="badge"><span class="dot"></span> National · Zambia</div>
+        <h1>Mapping Zambia's<br><span class="green">Green Spaces</span></h1>
+        <p class="desc">
+            A national geospatial database of parks, forests, wetlands, national parks
+            and natural areas across all ten provinces — built for conservation,
+            planning and research.
+        </p>
+        <div class="actions">
+            <a href="index.html" class="a-primary"><i class="fas fa-map"></i> Open the Map</a>
+            <a href="simpledashboard.html" class="a-outline"><i class="fas fa-chart-bar"></i> Analytics</a>
+            <a href="about-green-spaces.html" class="a-outline"><i class="fas fa-info-circle"></i> About</a>
         </div>
-
-        <!-- Right: Victoria Falls image -->
-        <div class="hero-right">
-            <div class="map-status">
-                <span class="dot"></span> Zambia · Southern Province
-            </div>
-            <img 
-                src="https://images.unsplash.com/photo-1504601572923-ded5f4cd5aef?q=80&w=1200&auto=format&fit=crop"
-                alt="Victoria Falls — Mosi-oa-Tunya, Zambia"
-                style="width:100%;height:100%;object-fit:cover;opacity:0.85;"
-            >
-            <a href="index.html" class="map-launch-btn">
-                <i class="fas fa-map"></i> Open the Map
-            </a>
+        <div class="stats">
+            <div class="stat"><div class="n">6,499</div><div class="l">Locations</div></div>
+            <div class="stat"><div class="n">10</div><div class="l">Provinces</div></div>
+            <div class="stat"><div class="n">OSM</div><div class="l">Data Source</div></div>
+            <div class="stat"><div class="n">Free</div><div class="l">Open Access</div></div>
         </div>
+    </div>
 
+    <div class="hero-img">
+        <img
+            src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Victoria_Falls_-_view_from_Zimbabwe_1.jpg/1280px-Victoria_Falls_-_view_from_Zimbabwe_1.jpg"
+            alt="Victoria Falls — Mosi-oa-Tunya, Zambia/Zimbabwe border"
+            loading="eager"
+        >
+        <div class="overlay"></div>
+        <div class="caption">
+            <i class="fas fa-map-marker-alt"></i>
+            Victoria Falls · Mosi-oa-Tunya · Southern Province
+        </div>
     </div>
 </section>
 
-<!-- ── Coverage ───────────────────────────────────────────────── -->
-<section class="section-coverage">
-    <div class="kgs-container">
-        <div class="coverage-grid">
+<!-- PROVINCES -->
+<section class="section">
+    <div class="container">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start;">
             <div>
-                <span class="kgs-label">Geographic Coverage</span>
-                <h2 class="kgs-h2" style="margin-top:10px; margin-bottom:10px;">All 10 Provinces</h2>
-                <p class="kgs-lead" style="font-size:.88rem; max-width:400px;">
-                    Data is currently live for the Copperbelt. National parks, forests and
-                    protected areas are mapped across all provinces. Full district-level data
-                    is being added progressively.
+                <div class="sec-label">Coverage</div>
+                <h2 class="sec-title">All 10 Provinces</h2>
+                <p class="sec-sub">
+                    Copperbelt data is live with 6,499 mapped locations. National parks and protected
+                    areas are mapped across all provinces. District-level data is being added progressively.
                 </p>
-                <a href="index.html" class="btn btn-ghost" style="margin-top:24px;">
-                    <i class="fas fa-map-marked-alt"></i> Explore the Map
+                <a href="index.html" style="display:inline-flex;align-items:center;gap:8px;margin-top:22px;font-size:.82rem;font-weight:600;color:var(--green-light);text-decoration:none;">
+                    <i class="fas fa-arrow-right"></i> Explore the Map
                 </a>
             </div>
-            <div class="province-list">
-                <div class="province-item live">
-                    <span class="pi-icon">🏙️</span>
-                    <span class="pi-name">Copperbelt</span>
-                    <span class="pi-badge live">Live</span>
-                </div>
-                <div class="province-item live">
-                    <span class="pi-icon">🦁</span>
-                    <span class="pi-name">Southern</span>
-                    <span class="pi-badge live">Parks</span>
-                </div>
-                <div class="province-item live">
-                    <span class="pi-icon">🌄</span>
-                    <span class="pi-name">Eastern</span>
-                    <span class="pi-badge live">Parks</span>
-                </div>
-                <div class="province-item live">
-                    <span class="pi-icon">🏛️</span>
-                    <span class="pi-name">Lusaka</span>
-                    <span class="pi-badge live">Parks</span>
-                </div>
-                <div class="province-item">
-                    <span class="pi-icon">🌿</span>
-                    <span class="pi-name">Western</span>
-                    <span class="pi-badge soon">Soon</span>
-                </div>
-                <div class="province-item">
-                    <span class="pi-icon">🏞️</span>
-                    <span class="pi-name">Northern</span>
-                    <span class="pi-badge soon">Soon</span>
-                </div>
-                <div class="province-item">
-                    <span class="pi-icon">💧</span>
-                    <span class="pi-name">Luapula</span>
-                    <span class="pi-badge soon">Soon</span>
-                </div>
-                <div class="province-item">
-                    <span class="pi-icon">🌳</span>
-                    <span class="pi-name">Central</span>
-                    <span class="pi-badge soon">Soon</span>
-                </div>
-                <div class="province-item">
-                    <span class="pi-icon">⛏️</span>
-                    <span class="pi-name">North-Western</span>
-                    <span class="pi-badge soon">Soon</span>
-                </div>
-                <div class="province-item">
-                    <span class="pi-icon">🌾</span>
-                    <span class="pi-name">Muchinga</span>
-                    <span class="pi-badge soon">Soon</span>
-                </div>
+            <div class="provinces">
+                <div class="prov live"><span class="pi">🏙️</span><span class="pn">Copperbelt</span><span class="pb pb-live">Live</span></div>
+                <div class="prov live"><span class="pi">🦁</span><span class="pn">Southern</span><span class="pb pb-live">Parks</span></div>
+                <div class="prov live"><span class="pi">🌄</span><span class="pn">Eastern</span><span class="pb pb-live">Parks</span></div>
+                <div class="prov live"><span class="pi">🏛️</span><span class="pn">Lusaka</span><span class="pb pb-live">Parks</span></div>
+                <div class="prov"><span class="pi">🌿</span><span class="pn">Western</span><span class="pb pb-soon">Soon</span></div>
+                <div class="prov"><span class="pi">🏞️</span><span class="pn">Northern</span><span class="pb pb-soon">Soon</span></div>
+                <div class="prov"><span class="pi">💧</span><span class="pn">Luapula</span><span class="pb pb-soon">Soon</span></div>
+                <div class="prov"><span class="pi">🌳</span><span class="pn">Central</span><span class="pb pb-soon">Soon</span></div>
+                <div class="prov"><span class="pi">⛏️</span><span class="pn">N-Western</span><span class="pb pb-soon">Soon</span></div>
+                <div class="prov"><span class="pi">🌾</span><span class="pn">Muchinga</span><span class="pb pb-soon">Soon</span></div>
             </div>
         </div>
     </div>
 </section>
 
-<!-- ── Features ───────────────────────────────────────────────── -->
-<section class="section-features">
-    <div class="kgs-container">
-        <div style="text-align:center; max-width:560px; margin: 0 auto 0;">
-            <span class="kgs-label">Platform Capabilities</span>
-            <h2 class="kgs-h2" style="margin-top:10px; margin-bottom:10px;">Built for professionals and citizens</h2>
-            <p class="kgs-lead" style="font-size:.88rem;">From exploring a local park to analysing provincial vegetation health — one platform.</p>
+<!-- FEATURES -->
+<section class="section">
+    <div class="container">
+        <div style="text-align:center;max-width:520px;margin:0 auto 32px;">
+            <div class="sec-label">What You Can Do</div>
+            <h2 class="sec-title">One platform, every green space</h2>
+            <p class="sec-sub" style="margin:0 auto;">From exploring a local park to analysing provincial vegetation health.</p>
         </div>
-
-        <div class="features-grid">
-            <div class="feature-card">
-                <div class="fc-icon icon-box green"><i class="fas fa-map-marked-alt"></i></div>
-                <h3>Interactive GIS Map</h3>
-                <p>Browse all green spaces on a live Leaflet map with clustering, heatmap, NDVI layers and spatial analysis tools.</p>
+        <div class="features">
+            <div class="feat">
+                <div class="fi icon-box green"><i class="fas fa-map-marked-alt"></i></div>
+                <h3>Interactive Map</h3>
+                <p>Browse all green spaces on a live map. Click any location for details, type, size and vegetation health score.</p>
             </div>
-            <div class="feature-card">
-                <div class="fc-icon icon-box cyan"><i class="fas fa-search-location"></i></div>
-                <h3>Spatial Search & Filters</h3>
-                <p>Filter by province, district, type, area and facilities. Find the nearest green spaces to your location.</p>
+            <div class="feat">
+                <div class="fi icon-box cyan"><i class="fas fa-search-location"></i></div>
+                <h3>Spatial Search</h3>
+                <p>Filter by province, type and area. Find the nearest parks and natural areas to your location.</p>
             </div>
-            <div class="feature-card">
-                <div class="fc-icon icon-box indigo"><i class="fas fa-chart-pie"></i></div>
+            <div class="feat">
+                <div class="fi icon-box indigo"><i class="fas fa-chart-pie"></i></div>
                 <h3>Analytics Dashboard</h3>
-                <p>Coverage statistics, provincial comparisons, classification breakdowns and vegetation health indicators.</p>
+                <p>Coverage statistics, provincial comparisons, classification breakdowns and vegetation indicators.</p>
             </div>
-            <div class="feature-card">
-                <div class="fc-icon icon-box green"><i class="fas fa-leaf"></i></div>
-                <h3>NDVI Monitoring</h3>
-                <p>Vegetation health scores (NDVI) for every mapped location. Track changes over time.</p>
+            <div class="feat">
+                <div class="fi icon-box green"><i class="fas fa-leaf"></i></div>
+                <h3>NDVI Vegetation Health</h3>
+                <p>Every mapped location includes an NDVI score showing how healthy the vegetation is.</p>
             </div>
-            <div class="feature-card">
-                <div class="fc-icon icon-box amber"><i class="fas fa-cloud-sun"></i></div>
+            <div class="feat">
+                <div class="fi icon-box amber"><i class="fas fa-cloud-sun"></i></div>
                 <h3>Environmental Monitoring</h3>
-                <p>Air quality, temperature and other environmental indicators linked to green spaces across Zambia.</p>
+                <p>Air quality, temperature and other environmental indicators linked to green spaces.</p>
             </div>
-            <div class="feature-card">
-                <div class="fc-icon icon-box cyan"><i class="fas fa-flag"></i></div>
+            <div class="feat">
+                <div class="fi icon-box cyan"><i class="fas fa-flag"></i></div>
                 <h3>Issue Reporting</h3>
-                <p>Citizens and rangers can report damage, illegal activity or maintenance needs directly on the map.</p>
+                <p>Report damage, illegal dumping or maintenance needs directly from the map.</p>
             </div>
         </div>
     </div>
 </section>
 
-<!-- ── CTA ────────────────────────────────────────────────────── -->
-<section class="section-cta">
-    <div class="kgs-container">
-        <div class="cta-box">
-            <h2 class="kgs-h2">Start exploring Zambia's green spaces</h2>
+<!-- CTA -->
+<section class="section">
+    <div class="container">
+        <div class="cta-wrap">
+            <h2>Start exploring Zambia's green spaces</h2>
             <p>Free and open to everyone — citizens, researchers, planners and conservationists.</p>
             <div class="cta-actions">
-                <a href="index.html" class="btn btn-primary">
-                    <i class="fas fa-map"></i> Open the Map
-                </a>
-                <a href="simpledashboard.html" class="btn btn-outline">
-                    <i class="fas fa-chart-bar"></i> View Analytics
-                </a>
-                <a href="feedback.html" class="btn btn-ghost">
-                    <i class="fas fa-flag"></i> Report an Issue
-                </a>
+                <a href="index.html" class="a-primary"><i class="fas fa-map"></i> Open the Map</a>
+                <a href="simpledashboard.html" class="a-outline"><i class="fas fa-chart-bar"></i> Analytics</a>
+                <a href="feedback.html" class="a-outline"><i class="fas fa-flag"></i> Report an Issue</a>
             </div>
         </div>
     </div>
 </section>
 
-<!-- ── Footer ─────────────────────────────────────────────────── -->
-<footer class="site-footer">
-    <div class="kgs-container">
+<!-- FOOTER -->
+<footer class="footer">
+    <div class="container">
         <div class="footer-grid">
-            <div class="footer-brand">
-                <div class="name">
-                    <div class="icon"><i class="fas fa-leaf"></i></div>
-                    Zambia Green Spaces
-                </div>
-                <p>A national platform for mapping, monitoring, and managing green spaces across Zambia. Built to support conservation, urban planning, and public awareness.</p>
+            <div>
+                <div class="fb-name"><div class="ico"><i class="fas fa-leaf"></i></div>Zambia Green Spaces</div>
+                <p class="fb-desc">A national platform for mapping, monitoring and managing green spaces across Zambia. Supporting conservation, urban planning and public awareness.</p>
             </div>
-            <div class="footer-col">
+            <div class="fc">
                 <h4>Platform</h4>
                 <a href="index.html">Interactive Map</a>
                 <a href="simpledashboard.html">Analytics</a>
-                <a href="environmental-monitoring.html">Environment</a>
+                <a href="environmental-monitoring.html">Monitor</a>
                 <a href="report-generator.html">Reports</a>
             </div>
-            <div class="footer-col">
+            <div class="fc">
                 <h4>Community</h4>
                 <a href="events.html">Events</a>
                 <a href="feedback.html">Report Issue</a>
                 <a href="about-green-spaces.html">About</a>
                 <a href="documentation.html">Docs</a>
             </div>
-            <div class="footer-col">
+            <div class="fc">
                 <h4>Resources</h4>
                 <a href="bibliography.html">Bibliography</a>
                 <a href="admin-portal.html">Admin</a>
                 <a href="https://github.com/zluyongile-dot/kitwe-green-spaces" target="_blank">GitHub</a>
             </div>
         </div>
-        <div class="footer-bottom">
+        <div class="footer-bot">
             <span>© 2025 Zambia Green Spaces. Open data for a greener Zambia.</span>
-            <div style="display:flex; align-items:center; gap:14px;">
-                <div class="kgs-status">
-                    <div class="kgs-status-dot"></div>
-                    <span>API Online</span>
-                </div>
-                <span>Data: OpenStreetMap contributors</span>
-            </div>
+            <span><span class="status-dot"></span>API Online · Data: OpenStreetMap contributors</span>
         </div>
     </div>
 </footer>
 
-<script src="dark-mode.js"></script>
 </body>
 </html>
