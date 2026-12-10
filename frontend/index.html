@@ -3130,6 +3130,49 @@
     <div class="main-container">
         <!-- Left Sidebar -->
         <div class="sidebar" id="sidebar">
+
+        <!-- Discover Panel Overlay -->
+        <div id="discoverPanel" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center;">
+            <div style="background:white; border-radius:16px; padding:32px; width:460px; max-width:95vw; box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+                <div style="display:flex; align-items:center; gap:12px; margin-bottom:24px;">
+                    <div style="width:40px;height:40px;background:#2e7d32;border-radius:10px;display:flex;align-items:center;justify-content:center;color:white;font-size:18px;">🌿</div>
+                    <div>
+                        <h2 style="font-size:18px;font-weight:700;color:#212121;margin:0;">Explore Green Spaces</h2>
+                        <p style="font-size:13px;color:#757575;margin:0;">Filter to find what you're looking for</p>
+                    </div>
+                </div>
+
+                <div style="display:flex;flex-direction:column;gap:14px;">
+                    <div>
+                        <label style="font-size:12px;font-weight:600;color:#424242;display:block;margin-bottom:6px;">Search by name</label>
+                        <input id="discoverSearch" type="text" placeholder="e.g. Freedom Park, Kafue..." style="width:100%;padding:10px 14px;border:1.5px solid #e0e0e0;border-radius:10px;font-size:14px;outline:none;" 
+                            onfocus="this.style.borderColor='#2e7d32'" onblur="this.style.borderColor='#e0e0e0'">
+                    </div>
+                    <div>
+                        <label style="font-size:12px;font-weight:600;color:#424242;display:block;margin-bottom:6px;">Province</label>
+                        <select id="discoverProvince" style="width:100%;padding:10px 14px;border:1.5px solid #e0e0e0;border-radius:10px;font-size:14px;outline:none;background:white;">
+                            <option value="">All Provinces</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:12px;font-weight:600;color:#424242;display:block;margin-bottom:6px;">Type</label>
+                        <select id="discoverType" style="width:100%;padding:10px 14px;border:1.5px solid #e0e0e0;border-radius:10px;font-size:14px;outline:none;background:white;">
+                            <option value="">All Types</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:10px;margin-top:24px;">
+                    <button onclick="applyDiscoverFilters()" style="flex:1;background:#2e7d32;color:white;border:none;padding:12px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;">
+                        Show on Map
+                    </button>
+                    <button onclick="applyDiscoverFilters()" style="background:#e8f5e9;color:#2e7d32;border:none;padding:12px 16px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;" title="Show all">
+                        Show All
+                    </button>
+                </div>
+                <p style="font-size:12px;color:#9e9e9e;text-align:center;margin-top:12px;">Large selections may take a moment to load</p>
+            </div>
+        </div>
             <div class="d-flex justify-content-between align-items-start mb-3">
                 <div class="logo-container">
                     <div class="logo-icon">
@@ -3221,6 +3264,13 @@
                     </div>
                 </div>
                 
+                <!-- Find Parks Near Me Button -->
+                <button class="find-near-me-btn" onclick="showDiscoverPanel()" style="margin-bottom:8px; background: linear-gradient(135deg, #1b5e20, #2e7d32);" aria-label="Explore green spaces">
+                    <i class="fas fa-search-location me-2"></i>
+                    <span>Explore Green Spaces</span>
+                    <div class="btn-shine"></div>
+                </button>
+
                 <!-- Find Parks Near Me Button -->
                 <button class="find-near-me-btn" id="findNearMeBtn" aria-label="Find parks near my location">
                     <i class="fas fa-location-arrow me-2"></i>
@@ -5629,8 +5679,8 @@
                 loadingManager.setProgress(60);
                 loadingManager.updateText('Rendering map markers...');
                 await new Promise(resolve => setTimeout(resolve, 200));
-                displayGreenSpaces(allGreenSpaces);
 
+                // Don't display all markers at once — show discover panel instead
                 loadingManager.setStep(3);
                 loadingManager.setProgress(85);
                 loadingManager.updateText('Calculating statistics...');
@@ -5638,14 +5688,15 @@
                 updateStatistics(allGreenSpaces);
                 populateWardFilter(allGreenSpaces);
                 renderMiniTypeChart(allGreenSpaces);
+                populateDiscoverPanel(allGreenSpaces);
 
                 loadingManager.setProgress(100);
                 loadingManager.updateText('Complete!');
 
                 setTimeout(() => {
                     loadingManager.hide();
-                    const source = data._source || 'database';
-                    showNotification(`✅ Loaded ${allGreenSpaces.length} green spaces`, 'success');
+                    showDiscoverPanel();
+                    showNotification(`✅ ${allGreenSpaces.length} green spaces ready — use the panel to explore`, 'success');
                     retryAttempts = 0;
                 }, 400);
 
@@ -5654,6 +5705,72 @@
                 loadingManager.hide();
                 await handleLoadingError(error);
             }
+        }
+
+        // ── Discover Panel ────────────────────────────────────────────────────
+        function showDiscoverPanel() {
+            const panel = document.getElementById('discoverPanel');
+            if (panel) panel.style.display = 'flex';
+        }
+
+        function hideDiscoverPanel() {
+            const panel = document.getElementById('discoverPanel');
+            if (panel) panel.style.display = 'none';
+        }
+
+        function populateDiscoverPanel(spaces) {
+            const provinceSelect = document.getElementById('discoverProvince');
+            const typeSelect = document.getElementById('discoverType');
+            if (!provinceSelect || !typeSelect) return;
+
+            // Populate provinces
+            const provinces = [...new Set(spaces.map(s => s.properties.province).filter(Boolean))].sort();
+            provinceSelect.innerHTML = '<option value="">All Provinces</option>';
+            provinces.forEach(p => {
+                provinceSelect.innerHTML += `<option value="${p}">${p}</option>`;
+            });
+
+            // Populate types
+            const types = [...new Set(spaces.map(s => s.properties.type).filter(Boolean))].sort();
+            typeSelect.innerHTML = '<option value="">All Types</option>';
+            types.forEach(t => {
+                typeSelect.innerHTML += `<option value="${t}">${t.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</option>`;
+            });
+        }
+
+        function applyDiscoverFilters() {
+            const province = document.getElementById('discoverProvince')?.value;
+            const type = document.getElementById('discoverType')?.value;
+            const search = document.getElementById('discoverSearch')?.value.toLowerCase();
+
+            let filtered = allGreenSpaces;
+
+            if (province) filtered = filtered.filter(s => s.properties.province === province);
+            if (type) filtered = filtered.filter(s => s.properties.type === type);
+            if (search) filtered = filtered.filter(s => s.properties.name?.toLowerCase().includes(search));
+
+            if (filtered.length === 0) {
+                showNotification('No green spaces match your filters', 'warning');
+                return;
+            }
+
+            if (filtered.length > 500) {
+                showNotification(`Showing first 500 of ${filtered.length} results. Use filters to narrow down.`, 'info');
+                filtered = filtered.slice(0, 500);
+            }
+
+            displayGreenSpaces(filtered);
+            hideDiscoverPanel();
+
+            // Zoom to fit results
+            if (filtered.length > 0) {
+                const lats = filtered.map(s => s.geometry.coordinates[1]);
+                const lons = filtered.map(s => s.geometry.coordinates[0]);
+                const bounds = [[Math.min(...lats), Math.min(...lons)], [Math.max(...lats), Math.max(...lons)]];
+                map.fitBounds(bounds, { padding: [40, 40] });
+            }
+
+            showNotification(`✅ Showing ${filtered.length} green spaces`, 'success');
         }
         
         // ── Mini type donut chart in sidebar legend ──────────────────────────
