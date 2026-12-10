@@ -11,7 +11,7 @@
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     
     // Apply dark mode immediately to prevent flash
-    if (darkMode === 'enabled' || (darkMode === null && prefersDark)) {
+    if (darkMode === 'enabled') {
         document.documentElement.classList.add('dark');
     }
     
