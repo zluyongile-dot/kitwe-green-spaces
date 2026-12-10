@@ -6075,12 +6075,6 @@
                 const iconContent = isProposed ? '<i class="fas fa-star" style="font-size: 10px;"></i>' : props.type.charAt(0).toUpperCase();
                 const iconSize = isProposed ? 30 : 28;
                 
-                const isProposed = props.is_proposed === true;
-                const borderStyle = isProposed ? '3px dashed #1b5e20' : '3px solid white';
-                const shadowStyle = isProposed ? `0 0 15px ${color}` : '0 3px 10px rgba(0,0,0,0.3)';
-                const iconContent = isProposed ? '<i class="fas fa-star" style="font-size: 10px;"></i>' : props.type.charAt(0).toUpperCase();
-                const iconSize = isProposed ? 30 : 28;
-                
                 // Create custom icon
                 const icon = L.divIcon({
                     html: `<div style="
