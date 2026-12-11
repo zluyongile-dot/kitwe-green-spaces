@@ -3705,47 +3705,39 @@
                 
                 <!-- Legend -->
                 <div class="legend-container">
-                    <h3 class="section-title">
-                        <i class="fas fa-key"></i> Map Legend
-                    </h3>
-                    <div id="legendModeAlert" class="small d-none" style="background: rgba(27,94,32,0.1); border: 1.5px solid rgba(76,175,80,0.3); border-radius: 8px; padding: 10px; margin-bottom: 12px; font-size: 11px; color: #a7f3d0; line-height: 1.4;">
-                        <i class="fas fa-info-circle text-success me-1"></i>
-                        <strong>NDVI Mode Active</strong><br>
-                        Marker colors represent vegetation canopy density index. Standard categories are faded.
-                    </div>
-                    <!-- Mini donut chart -->
-                    <canvas id="miniTypeChart" height="180" style="margin-bottom: 12px;"></canvas>
+                    <h3 class="section-title"><i class="fas fa-circle"></i> Legend</h3>
+                    <canvas id="miniTypeChart" height="160" style="margin-bottom:12px;"></canvas>
                     <div class="legend-grid">
                         <div class="legend-item">
-                            <div class="legend-color" style="background-color: #4CAF50;"></div>
+                            <div class="legend-color" style="background:#4caf50;"></div>
                             <span class="legend-label">Parks</span>
                         </div>
                         <div class="legend-item">
-                            <div class="legend-color" style="background-color: #2196F3;"></div>
-                            <span class="legend-label">Gardens</span>
+                            <div class="legend-color" style="background:#00c853;"></div>
+                            <span class="legend-label">National Parks</span>
                         </div>
                         <div class="legend-item">
-                            <div class="legend-color" style="background-color: #00BCD4;"></div>
-                            <span class="legend-label">Water Bodies</span>
-                        </div>
-                        <div class="legend-item">
-                            <div class="legend-color" style="background-color: #9C27B0;"></div>
+                            <div class="legend-color" style="background:#00bfa5;"></div>
                             <span class="legend-label">Forests</span>
                         </div>
                         <div class="legend-item">
-                            <div class="legend-color" style="background-color: #FF9800;"></div>
-                            <span class="legend-label">Sports/Recreation</span>
+                            <div class="legend-color" style="background:#29b6f6;"></div>
+                            <span class="legend-label">Gardens</span>
                         </div>
                         <div class="legend-item">
-                            <div class="legend-color" style="background-color: #795548;"></div>
+                            <div class="legend-color" style="background:#1976d2;"></div>
+                            <span class="legend-label">Water Bodies</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background:#ffa726;"></div>
+                            <span class="legend-label">Recreation</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background:#ff7043;"></div>
                             <span class="legend-label">Golf Courses</span>
                         </div>
                         <div class="legend-item">
-                            <div class="legend-color" style="background-color: #8BC34A;"></div>
-                            <span class="legend-label">Wildlife/Nature</span>
-                        </div>
-                        <div class="legend-item">
-                            <div class="legend-color" style="background-color: #607D8B;"></div>
+                            <div class="legend-color" style="background:#90a4ae;"></div>
                             <span class="legend-label">Other</span>
                         </div>
                     </div>
@@ -5538,8 +5530,12 @@
 
                 setTimeout(() => {
                     loadingManager.hide();
-                    showDiscoverPanel();
-                    showNotification(`✅ ${allGreenSpaces.length} green spaces ready — use the panel to explore`, 'success');
+                    // Load named spaces by default so the map isn't blank
+                    const defaultSpaces = allGreenSpaces
+                        .filter(s => s.properties.name && !s.properties.name.startsWith('Park (') && !s.properties.name.startsWith('Forest (') && !s.properties.name.startsWith('Grass ('))
+                        .slice(0, 300);
+                    displayGreenSpaces(defaultSpaces.length > 0 ? defaultSpaces : allGreenSpaces.slice(0, 300));
+                    showNotification(`✅ Showing ${Math.min(300, allGreenSpaces.length)} green spaces — use Explore to filter`, 'success');
                     retryAttempts = 0;
                 }, 400);
 
@@ -5974,42 +5970,59 @@
             Object.values(layerGroups).forEach(layer => layer.clearLayers());
             
             const typeColors = {
-                // Parks
-                'park': '#1b5e20',
-                'municipal_park': '#1b5e20',
-                'neighborhood_park': '#1b5e20',
-                'sports_recreation': '#FF9800',
-                
-                // Gardens
-                'garden': '#2196F3',
-                'commercial_garden': '#2196F3',
-                'commercial_event_garden': '#2196F3',
-                
-                // Forests & Natural Areas
-                'forest': '#9C27B0',
-                'miombo_woodland': '#9C27B0',
-                'grassland_wetland': '#9C27B0',
-                
-                // Water Bodies
-                'tributary_stream': '#00BCD4',
-                'major_river': '#00BCD4',
-                'dam_lake': '#00BCD4',
-                'waterfall_lake': '#00BCD4',
-                'lake_wetland': '#00BCD4',
-                'lake_fishing': '#00BCD4',
-                'lake': '#00BCD4',
-                
-                // Sports & Recreation
-                'recreational': '#FF9800',
-                'golf_course': '#795548',
-                'golf_course_18hole': '#795548',
-                'cricket_ground': '#FF9800',
-                
-                // Wildlife & Nature
-                'university_nature_park': '#4caf50',
-                
+                // Parks & Nature Reserves — bright greens
+                'park':                     '#4caf50',
+                'municipal_park':           '#4caf50',
+                'neighborhood_park':        '#66bb6a',
+                'national_park':            '#00c853',
+                'nature_reserve':           '#00e676',
+                'university_nature_park':   '#69f0ae',
+                'protected_area':           '#00e676',
+                'wildlife_reserve':         '#00e676',
+                'wildlife_sanctuary':       '#00e676',
+
+                // Forests & Woodland — teal
+                'forest':                   '#00bfa5',
+                'wood':                     '#00bfa5',
+                'miombo_woodland':          '#00897b',
+                'grassland_wetland':        '#26a69a',
+                'grass':                    '#43a047',
+                'meadow':                   '#43a047',
+                'scrub':                    '#558b2f',
+                'wetland':                  '#00acc1',
+
+                // Gardens — cyan
+                'garden':                   '#29b6f6',
+                'commercial_garden':        '#29b6f6',
+                'commercial_event_garden':  '#0288d1',
+                'orchard':                  '#4fc3f7',
+                'botanical_garden':         '#00b0ff',
+
+                // Water — blue
+                'tributary_stream':         '#1976d2',
+                'major_river':              '#1565c0',
+                'dam_lake':                 '#1e88e5',
+                'waterfall_lake':           '#1e88e5',
+                'lake_wetland':             '#1976d2',
+                'lake_fishing':             '#1976d2',
+                'lake':                     '#1565c0',
+                'water':                    '#1565c0',
+                'natural_wonder':           '#039be5',
+                'riverine_forest':          '#00acc1',
+
+                // Sports & Recreation — amber/orange
+                'sports_recreation':        '#ffa726',
+                'recreational':             '#ffa726',
+                'recreation_ground':        '#ffa726',
+                'golf_course':              '#ff7043',
+                'golf_course_18hole':       '#ff7043',
+                'cricket_ground':           '#ffa726',
+                'pitch':                    '#ffb300',
+                'playground':               '#ffca28',
+                'stadium':                  '#ff8f00',
+
                 // Default
-                'other': '#607D8B'
+                'other':                    '#90a4ae'
             };
             
             greenSpaces.forEach(feature => {
@@ -7972,42 +7985,59 @@
             const props = space.properties;
             const coords = space.geometry.coordinates;
             const typeColors = {
-                // Parks
-                'park': '#1b5e20',
-                'municipal_park': '#1b5e20',
-                'neighborhood_park': '#1b5e20',
-                'sports_recreation': '#FF9800',
-                
-                // Gardens
-                'garden': '#2196F3',
-                'commercial_garden': '#2196F3',
-                'commercial_event_garden': '#2196F3',
-                
-                // Forests & Natural Areas
-                'forest': '#9C27B0',
-                'miombo_woodland': '#9C27B0',
-                'grassland_wetland': '#9C27B0',
-                
-                // Water Bodies
-                'tributary_stream': '#00BCD4',
-                'major_river': '#00BCD4',
-                'dam_lake': '#00BCD4',
-                'waterfall_lake': '#00BCD4',
-                'lake_wetland': '#00BCD4',
-                'lake_fishing': '#00BCD4',
-                'lake': '#00BCD4',
-                
-                // Sports & Recreation
-                'recreational': '#FF9800',
-                'golf_course': '#795548',
-                'golf_course_18hole': '#795548',
-                'cricket_ground': '#FF9800',
-                
-                // Wildlife & Nature
-                'university_nature_park': '#4caf50',
-                
+                // Parks & Nature Reserves — bright greens
+                'park':                     '#4caf50',
+                'municipal_park':           '#4caf50',
+                'neighborhood_park':        '#66bb6a',
+                'national_park':            '#00c853',
+                'nature_reserve':           '#00e676',
+                'university_nature_park':   '#69f0ae',
+                'protected_area':           '#00e676',
+                'wildlife_reserve':         '#00e676',
+                'wildlife_sanctuary':       '#00e676',
+
+                // Forests & Woodland — teal
+                'forest':                   '#00bfa5',
+                'wood':                     '#00bfa5',
+                'miombo_woodland':          '#00897b',
+                'grassland_wetland':        '#26a69a',
+                'grass':                    '#43a047',
+                'meadow':                   '#43a047',
+                'scrub':                    '#558b2f',
+                'wetland':                  '#00acc1',
+
+                // Gardens — cyan
+                'garden':                   '#29b6f6',
+                'commercial_garden':        '#29b6f6',
+                'commercial_event_garden':  '#0288d1',
+                'orchard':                  '#4fc3f7',
+                'botanical_garden':         '#00b0ff',
+
+                // Water — blue
+                'tributary_stream':         '#1976d2',
+                'major_river':              '#1565c0',
+                'dam_lake':                 '#1e88e5',
+                'waterfall_lake':           '#1e88e5',
+                'lake_wetland':             '#1976d2',
+                'lake_fishing':             '#1976d2',
+                'lake':                     '#1565c0',
+                'water':                    '#1565c0',
+                'natural_wonder':           '#039be5',
+                'riverine_forest':          '#00acc1',
+
+                // Sports & Recreation — amber/orange
+                'sports_recreation':        '#ffa726',
+                'recreational':             '#ffa726',
+                'recreation_ground':        '#ffa726',
+                'golf_course':              '#ff7043',
+                'golf_course_18hole':       '#ff7043',
+                'cricket_ground':           '#ffa726',
+                'pitch':                    '#ffb300',
+                'playground':               '#ffca28',
+                'stadium':                  '#ff8f00',
+
                 // Default
-                'other': '#607D8B'
+                'other':                    '#90a4ae'
             };
             const color = typeColors[props.type] || typeColors.other;
             
