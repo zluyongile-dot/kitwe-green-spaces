@@ -3142,7 +3142,6 @@
                     </div>
                     <button onclick="hideDiscoverPanel()" style="margin-left:auto;background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;padding:4px 8px;border-radius:6px;" title="Close">×</button>
                 </div>
-
                 <div style="display:flex;flex-direction:column;gap:12px;">
                     <div>
                         <label style="font-size:11px;font-weight:600;color:#94a3b8;display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;">Search by name</label>
@@ -3163,7 +3162,6 @@
                         </select>
                     </div>
                 </div>
-
                 <div style="display:flex;gap:10px;margin-top:22px;">
                     <button onclick="applyDiscoverFilters()" style="flex:1;background:#1b5e20;color:#090e1d;border:none;padding:11px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;">
                         <i class="fas fa-map-marker-alt" style="margin-right:7px;"></i>Show on Map
@@ -3175,259 +3173,124 @@
                 <p style="font-size:11px;color:#475569;text-align:center;margin-top:12px;">Large selections may take a moment to render</p>
             </div>
         </div>
-            <div class="d-flex justify-content-between align-items-start mb-3">
+
+            <!-- Sidebar header -->
+            <div class="sidebar-header">
                 <div class="logo-container">
-                    <div class="logo-icon">
-                        <i class="fas fa-tree text-white" style="font-size: 24px;"></i>
-                    </div>
+                    <div class="logo-icon"><i class="fas fa-leaf"></i></div>
                     <div class="logo-text">
-                        <h3>Green Spaces</h3>
-                        <p>Interactive GIS Map</p>
+                        <h3>Zambia Green Spaces</h3>
+                        <p>National GIS Map</p>
                     </div>
                 </div>
-                <button class="btn btn-sm btn-outline-secondary d-md-none" id="sidebarCloseBtn" title="Close Sidebar">
-                    <i class="fas fa-times"></i>
-                </button>
             </div>
-                
-                <!-- Map Introduction -->
-                <div class="map-intro">
-                    <div class="intro-content">
-                        <h4 class="intro-title">
-                            <i class="fas fa-map-marked-alt me-2"></i>
-                            Zambia Green Spaces Map
-                        </h4>
-                        <p class="intro-description">
-                            This interactive map shows parks, forests, gardens, and recreational areas throughout Kitwe. 
-                            Use the filters below to explore different types of green spaces and find locations that match your needs.
-                        </p>
-                        <div class="intro-stats">
-                            <span class="stat-badge">
-                                <i class="fas fa-leaf me-1"></i>
-                                <span id="totalSpacesIntro">...</span> Green Spaces
-                            </span>
-                            <span class="stat-badge">
-                                <i class="fas fa-map-pin me-1"></i>
-                                <span id="totalWardsIntro">...</span> Wards
-                            </span>
-                        </div>
-                    </div>
-                    <button class="help-toggle" id="helpToggle" title="Show Help & Instructions" aria-label="Show help and instructions">
-                        <i class="fas fa-question-circle"></i>
-                    </button>
-                </div>
-                
-                <!-- Help Panel -->
-                <div class="help-panel d-none" id="helpPanel">
-                    <div class="help-content">
-                        <h5 class="help-title">
-                            <i class="fas fa-info-circle me-2"></i>
-                            How to Use This Map
-                        </h5>
-                        <div class="help-section">
-                            <h6><i class="fas fa-search me-2"></i>Search</h6>
-                            <p>Type a green space name, ward, or type to find specific locations. Use keyboard arrows to navigate results.</p>
-                        </div>
-                        <div class="help-section">
-                            <h6><i class="fas fa-filter me-2"></i>Filters</h6>
-                            <p>Use filters to narrow down results by type, location, size, facilities, or accessibility features.</p>
-                        </div>
-                        <div class="help-section">
-                            <h6><i class="fas fa-mouse-pointer me-2"></i>Map Interaction</h6>
-                            <p>Click markers for details, use zoom controls, or toggle layers. Press Ctrl+B to hide/show sidebar.</p>
-                        </div>
-                        <div class="help-section">
-                            <h6><i class="fas fa-universal-access me-2"></i>Accessibility</h6>
-                            <p>Use Tab to navigate, Enter to select, and Escape to close dialogs. High contrast mode available in settings.</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Enhanced Search Bar -->
+
+            <div class="sidebar-content">
+
+                <!-- Search -->
                 <div class="search-container">
                     <i class="fas fa-search search-icon"></i>
-                    <input type="text" class="search-input" id="searchInput" 
-                           placeholder="Search by name, ward, or type..."
-                           aria-label="Search green spaces"
-                           autocomplete="off">
-                    <button class="search-clear" id="searchClear" title="Clear search" aria-label="Clear search">
+                    <input type="text" class="search-input" id="searchInput"
+                           placeholder="Search green spaces..."
+                           aria-label="Search green spaces" autocomplete="off">
+                    <button class="search-clear" id="searchClear" title="Clear" aria-label="Clear search">
                         <i class="fas fa-times"></i>
                     </button>
-                    <div class="search-options">
-                        <button class="search-option-btn" id="searchByName" title="Search by name" aria-label="Search by name">
-                            <i class="fas fa-tag"></i>
-                        </button>
-                        <button class="search-option-btn" id="searchByWard" title="Search by ward" aria-label="Search by ward">
-                            <i class="fas fa-map-marker-alt"></i>
-                        </button>
-                        <button class="search-option-btn" id="searchByType" title="Search by type" aria-label="Search by type">
-                            <i class="fas fa-leaf"></i>
-                        </button>
-                    </div>
                 </div>
-                
-                <!-- Find Parks Near Me Button -->
-                <button class="find-near-me-btn" onclick="showDiscoverPanel()" style="margin-bottom:8px; background: linear-gradient(135deg, #1b5e20, #2e7d32);" aria-label="Explore green spaces">
-                    <i class="fas fa-search-location me-2"></i>
+
+                <!-- Search Results -->
+                <div class="search-results d-none" id="searchResults" role="listbox" aria-label="Search results"></div>
+
+                <!-- Explore + Find Near Me -->
+                <button class="find-near-me-btn" onclick="showDiscoverPanel()" aria-label="Explore green spaces">
+                    <i class="fas fa-search-location"></i>
                     <span>Explore Green Spaces</span>
                     <div class="btn-shine"></div>
                 </button>
 
-                <!-- Find Parks Near Me Button -->
-                <button class="find-near-me-btn" id="findNearMeBtn" aria-label="Find parks near my location">
-                    <i class="fas fa-location-arrow me-2"></i>
+                <button class="find-near-me-btn" id="findNearMeBtn" style="background:var(--bg-elevated);color:var(--text-muted);border:1px solid var(--border);" aria-label="Find parks near my location">
+                    <i class="fas fa-location-arrow"></i>
                     <span>Find Parks Near Me</span>
                     <div class="btn-shine"></div>
                 </button>
-                
-                <!-- Clear Directions Button (hidden by default) -->
-                <button class="clear-directions-btn d-none" id="clearDirectionsBtn" aria-label="Clear directions from map">
-                    <i class="fas fa-times-circle me-2"></i>
-                    <span>Clear Directions</span>
-                </button>
-                
+
                 <!-- Nearest Parks List -->
                 <div class="nearest-parks d-none" id="nearestParks">
                     <div class="nearest-parks-header">
                         <h5><i class="fas fa-map-marker-alt me-2"></i>Nearest Parks</h5>
-                        <button class="close-nearest" id="closeNearest" aria-label="Close nearest parks">
+                        <button class="close-nearest" id="closeNearest" aria-label="Close">
                             <i class="fas fa-times"></i>
                         </button>
                     </div>
                     <div class="nearest-parks-list" id="nearestParksList"></div>
                 </div>
-                
-                <!-- Search Results -->
-                <div class="search-results d-none" id="searchResults" role="listbox" aria-label="Search results"></div>
-            
-            <!-- Stats -->
+
+                <!-- Stats -->
                 <div class="stats-grid">
                     <div class="stat-card">
-                        <div class="stat-number" id="statSpaces">...</div>
+                        <div class="stat-number" id="statSpaces">—</div>
                         <div class="stat-label">Spaces</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-number" id="statArea">...</div>
+                        <div class="stat-number" id="statArea">—</div>
                         <div class="stat-label">Area (ha)</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-number" id="statWards">...</div>
+                        <div class="stat-number" id="statWards">—</div>
                         <div class="stat-label">Wards</div>
                     </div>
                 </div>
-                
-                <!-- Enhanced Filters Section -->
+
+                <!-- Filters -->
                 <div class="filter-section">
-                    <div class="section-header">
-                        <h3 class="section-title">
-                            <i class="fas fa-filter"></i> Filter Green Spaces
-                        </h3>
-                        <button class="help-btn" data-help="filters" title="Filter Help" aria-label="Show filter help">
-                            <i class="fas fa-question-circle"></i>
+                    <h3 class="section-title"><i class="fas fa-filter"></i> Filters</h3>
+
+                    <div class="filter-group">
+                        <label class="filter-label">Type</label>
+                        <select class="filter-select" id="filterType" aria-label="Filter by type">
+                            <option value="all">All Types</option>
+                            <option value="park">Park</option>
+                            <option value="garden">Garden</option>
+                            <option value="forest">Forest</option>
+                            <option value="recreational">Recreational</option>
+                            <option value="golf course">Golf Course</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label class="filter-label">Ward / Area</label>
+                        <select class="filter-select" id="filterWard" aria-label="Filter by ward">
+                            <option value="all">All Wards</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label class="filter-label">Sort By</label>
+                        <select class="filter-select" id="sortBy" aria-label="Sort by">
+                            <option value="name">Name (A–Z)</option>
+                            <option value="size-desc">Largest First</option>
+                            <option value="size-asc">Smallest First</option>
+                            <option value="type">Type</option>
+                        </select>
+                    </div>
+
+                    <div class="action-buttons" style="margin-top:12px;">
+                        <button class="btn-primary" id="applyFilters" aria-label="Apply filters">
+                            <i class="fas fa-check"></i> Apply
+                        </button>
+                        <button class="btn-secondary" id="resetFilters" aria-label="Reset filters">
+                            <i class="fas fa-undo"></i> Reset
                         </button>
                     </div>
-                    
-                    <!-- Quick Filters -->
-                    <div class="quick-filters">
-                        <button class="quick-filter-btn active" data-filter="all" title="Show all green spaces">
-                            <i class="fas fa-globe"></i>
-                            <span>All</span>
-                        </button>
-                        <button class="quick-filter-btn" data-filter="park" title="Show parks only">
-                            <i class="fas fa-tree"></i>
-                            <span>Parks</span>
-                        </button>
-                        <button class="quick-filter-btn" data-filter="large" title="Show large spaces (>2 hectares)">
-                            <i class="fas fa-expand-arrows-alt"></i>
-                            <span>Large</span>
-                        </button>
-                        <button class="quick-filter-btn" data-filter="accessible" title="Show wheelchair accessible spaces">
-                            <i class="fas fa-wheelchair"></i>
-                            <span>Accessible</span>
-                        </button>
-                    </div>
-                    
-                    <!-- Detailed Filters -->
-                    <div class="detailed-filters">
-                        <div class="filter-group">
-                            <label class="filter-label">
-                                <i class="fas fa-city me-2"></i>Study City Focus
-                                <button class="tooltip-btn" data-tooltip="Select primary study area or comparison reference city" aria-label="City filter help">
-                                    <i class="fas fa-info-circle"></i>
-                                </button>
-                            </label>
-                            <select class="filter-select" id="filterCity" aria-label="Filter by City">
-                                <option value="Kitwe" selected>Kitwe (Primary Study)</option>
-                                <option value="Ndola">Ndola (Benchmark Reference)</option>
-                                <option value="all">Compare All (Side-by-Side)</option>
-                            </select>
-                        </div>
-                        
-                        <div class="filter-group">
-                            <label class="filter-label">
-                                <i class="fas fa-leaf me-2"></i>Type
-                                <button class="tooltip-btn" data-tooltip="Filter by green space category" aria-label="Type filter help">
-                                    <i class="fas fa-info-circle"></i>
-                                </button>
-                            </label>
-                            <select class="filter-select" id="filterType" aria-label="Filter by green space type">
-                                <option value="all">All Types</option>
-                                <option value="park">🌳 Park</option>
-                                <option value="garden">🌺 Garden</option>
-                                <option value="forest">🌲 Forest</option>
-                                <option value="recreational">⚽ Recreational</option>
-                                <option value="golf course">🏌️ Golf Course</option>
-                                <option value="other">📌 Other</option>
-                            </select>
-                        </div>
-                        
-                        <div class="filter-group">
-                            <label class="filter-label">
-                                <i class="fas fa-map-marker-alt me-2"></i>Ward
-                                <button class="tooltip-btn" data-tooltip="Filter by administrative ward" aria-label="Ward filter help">
-                                    <i class="fas fa-info-circle"></i>
-                                </button>
-                            </label>
-                            <select class="filter-select" id="filterWard" aria-label="Filter by ward">
-                                <option value="all">All Wards</option>
-                            </select>
-                        </div>
-                        
-                        <div class="filter-group">
-                            <label class="filter-label">
-                                <i class="fas fa-ruler-combined me-2"></i>Size Range
-                                <button class="tooltip-btn" data-tooltip="Filter by minimum area in square meters" aria-label="Size filter help">
-                                    <i class="fas fa-info-circle"></i>
-                                </button>
-                            </label>
-                            <div class="range-container">
-                                <div class="range-header">
-                                    <span>Minimum Area:</span>
-                                    <span class="range-value" id="areaValue">0 m²</span>
-                                </div>
-                                <input type="range" id="areaRange" min="0" max="50000" step="1000" value="0" aria-label="Minimum area filter">
-                                <div class="range-labels">
-                                    <span>0</span>
-                                    <span>25k</span>
-                                    <span>50k m²</span>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="filter-group">
-                            <label class="filter-label">
-                                <i class="fas fa-sort me-2"></i>Sort By
-                                <button class="tooltip-btn" data-tooltip="Choose how to order the results" aria-label="Sort filter help">
-                                    <i class="fas fa-info-circle"></i>
-                                </button>
-                            </label>
-                            <select class="filter-select" id="sortBy" aria-label="Sort green spaces by">
-                                <option value="name">Name (A-Z)</option>
-                                <option value="name-desc">Name (Z-A)</option>
-                                <option value="size-desc">Size (Largest First)</option>
-                                <option value="size-asc">Size (Smallest First)</option>
-                                <option value="ward">Ward (A-Z)</option>
-                                <option value="type">Type (A-Z)</option>
+                </div>
+
+                <!-- Clear Directions (hidden by default) -->
+                <button class="clear-directions-btn d-none" id="clearDirectionsBtn" aria-label="Clear directions">
+                    <i class="fas fa-times-circle me-2"></i> Clear Directions
+                </button>
+
+            </div><!-- /sidebar-content -->
                             </select>
                         </div>
                         
@@ -3505,30 +3368,8 @@
                     </div>
                 </div>
                 
-                <!-- Action Buttons -->
-                <div class="action-buttons">
-                    <button class="btn-primary" id="applyFilters">
-                        <i class="fas fa-search me-2"></i> Apply Filters
-                    </button>
-                    <button class="btn-secondary" id="resetFilters">
-                        <i class="fas fa-redo me-2"></i> Reset
-                    </button>
-                </div>
-                
-                <!-- Spatial Analysis Panel -->
-                <div class="filter-section" id="spatialAnalysisPanel">
-                    <div class="section-header">
-                        <h3 class="section-title">
-                            <i class="fas fa-chart-area"></i> Spatial Analysis
-                        </h3>
-                        <button class="help-btn" data-help="spatial" title="Spatial Analysis Help" aria-label="Show spatial analysis help">
-                            <i class="fas fa-question-circle"></i>
-                        </button>
-                    </div>
-                    
-                    <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 1rem;">
-                        Visualize patterns, density, and accessibility of green spaces across Kitwe.
-                    </p>
+                <!-- Action Buttons - removed, now in filter section above -->
+                <!-- Spatial Analysis Panel - moved to map controls -->
                     
                     <!-- Analysis Controls -->
                     <div class="analysis-controls" style="display: flex; flex-direction: column; gap: 0.75rem;">
