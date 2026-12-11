@@ -3166,7 +3166,7 @@
                     <button onclick="applyDiscoverFilters()" style="flex:1;background:#1b5e20;color:#090e1d;border:none;padding:11px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;">
                         <i class="fas fa-map-marker-alt" style="margin-right:7px;"></i>Show on Map
                     </button>
-                    <button onclick="applyDiscoverFilters()" style="background:rgba(27,94,32,0.15);color:#4caf50;border:1px solid rgba(27,94,32,0.3);padding:11px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;" title="Show all">
+                    <button onclick="clearDiscoverFilters()" style="background:rgba(27,94,32,0.15);color:#4caf50;border:1px solid rgba(27,94,32,0.3);padding:11px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;" title="Show all spaces">
                         Show All
                     </button>
                 </div>
@@ -3291,8 +3291,6 @@
                 </button>
 
             </div><!-- /sidebar-content -->
-                            </select>
-                        </div>
                         
                         <div class="filter-group">
                             <label class="filter-label">
@@ -4459,7 +4457,7 @@
                 // Ctrl + H: Toggle help
                 if (e.ctrlKey && e.key === 'h') {
                     e.preventDefault();
-                    document.getElementById('helpToggle').click();
+                    const ht = document.getElementById('helpToggle'); if (ht) ht.click();
                 }
                 
                 // Escape: Close modals and dialogs
@@ -5513,13 +5511,11 @@
                 loadingManager.setStep(2);
                 loadingManager.setProgress(60);
                 loadingManager.updateText('Rendering map markers...');
-                await new Promise(resolve => setTimeout(resolve, 200));
 
                 // Don't display all markers at once — show discover panel instead
                 loadingManager.setStep(3);
                 loadingManager.setProgress(85);
                 loadingManager.updateText('Calculating statistics...');
-                await new Promise(resolve => setTimeout(resolve, 100));
                 updateStatistics(allGreenSpaces);
                 populateWardFilter(allGreenSpaces);
                 renderMiniTypeChart(allGreenSpaces);
@@ -5535,7 +5531,7 @@
                         .filter(s => s.properties.name && !s.properties.name.startsWith('Park (') && !s.properties.name.startsWith('Forest (') && !s.properties.name.startsWith('Grass ('))
                         .slice(0, 300);
                     displayGreenSpaces(defaultSpaces.length > 0 ? defaultSpaces : allGreenSpaces.slice(0, 300));
-                    showNotification(`✅ Showing ${Math.min(300, allGreenSpaces.length)} green spaces — use Explore to filter`, 'success');
+                    showNotification(`✅ ${Math.min(300, allGreenSpaces.length)} green spaces loaded`, 'success');
                     retryAttempts = 0;
                 }, 400);
 
@@ -5555,6 +5551,23 @@
         function hideDiscoverPanel() {
             const panel = document.getElementById('discoverPanel');
             if (panel) panel.style.display = 'none';
+        }
+
+
+        function clearDiscoverFilters() {
+            const search = document.getElementById('discoverSearch');
+            const province = document.getElementById('discoverProvince');
+            const type = document.getElementById('discoverType');
+            if (search) search.value = '';
+            if (province) province.value = '';
+            if (type) type.value = '';
+            // Show default named spaces
+            const defaultSpaces = allGreenSpaces
+                .filter(s => s.properties.name && !s.properties.name.startsWith('Park (') && !s.properties.name.startsWith('Forest (') && !s.properties.name.startsWith('Grass ('))
+                .slice(0, 300);
+            displayGreenSpaces(defaultSpaces.length > 0 ? defaultSpaces : allGreenSpaces.slice(0, 300));
+            hideDiscoverPanel();
+            showNotification(`✅ Showing all ${defaultSpaces.length} spaces`, 'success');
         }
 
         function populateDiscoverPanel(spaces) {
@@ -6625,7 +6638,7 @@
                 document.getElementById('filterType').value = 'all';
                 document.getElementById('filterWard').value = 'all';
                 document.getElementById('areaRange').value = 0;
-                document.getElementById('areaValue').textContent = '0 m²';
+                if (document.getElementById('areaValue')) document.getElementById('areaValue').textContent = '0 m²';
                 
                 showNotification('🔄 Resetting filters...', 'info');
                 
